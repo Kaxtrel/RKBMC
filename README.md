@@ -1,13 +1,11 @@
 <div align="center">
 
-<img src="docs/assets/social-preview.png" alt="RustKVM: open-source KVM-over-IP for RK3588, written in Rust" width="820">
-
 # RustKVM
 
 **Open-source KVM-over-IP for the Rockchip RK3588, written end to end in Rust.**
-Control any computer from your browser at BIOS level: hardware-encoded video over WebRTC,
-USB keyboard and mouse emulation, virtual media, ATX power control, and a built-in
-MCP endpoint so AI agents can operate the machine too.
+Control an attached computer over HDMI and USB, or the Radxa's own Linux desktop:
+hardware-encoded video over WebRTC, keyboard and mouse input, virtual media, local
+OCR, and a built-in MCP endpoint for automation.
 
 [![CI](https://github.com/Kaxtrel/rustkvm/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Kaxtrel/rustkvm/actions/workflows/ci.yml)
 [![Web CI](https://github.com/Kaxtrel/rustkvm/actions/workflows/web.yml/badge.svg?branch=main)](https://github.com/Kaxtrel/rustkvm/actions/workflows/web.yml)
@@ -17,15 +15,6 @@ MCP endpoint so AI agents can operate the machine too.
 
 [Features](#features) · [Interface](#interface-overview) · [Architecture](#architecture) · [Quick start](#quick-start) · [Build](#building-from-source) · [API](#api-overview) · [Contributing](CONTRIBUTING.md) · [中文](README.zh-CN.md)
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/demo/dark-02-remote-desktop.webp">
-  <img src="docs/assets/demo/light-02-remote-desktop.webp" alt="RustKVM web UI showing a Windows 11 target at 3840×2160, 60 fps" width="900">
-</picture>
-
-<img src="docs/assets/demo/rustkvm-demo.gif" alt="Driving the target from the browser: moving its cursor, scrolling the GitHub page, clicking the search box and typing WebRTC" width="900">
-
-<sub>The target's own cursor and keyboard, driven from the browser over USB HID while its 4K60 screen streams back. More screenshots under <a href="#interface-overview">Interface overview</a>; full-resolution clip: <a href="docs/assets/demo/rustkvm-demo.webm">WebM</a>.</sub>
-
 </div>
 
 ---
@@ -34,8 +23,9 @@ MCP endpoint so AI agents can operate the machine too.
 
 RustKVM turns an RK3588 single-board computer into an **IP-KVM**: plug its HDMI input
 and USB OTG port into a target machine, and you get that machine's screen, keyboard,
-mouse, storage and power button in a web browser, from boot firmware onwards, with no
-software installed on the target.
+mouse and virtual media in a web browser, including the target's boot firmware,
+with no capture agent installed on the target. It can also control the Radxa's
+Linux desktop through KMS capture and uinput, or open a local Shell terminal.
 
 It is a Rust rewrite of the device side of the [JetKVM](https://github.com/jetkvm/kvm)
 approach, re-targeted at the RK3588 so the SoC's **Rockchip MPP** hardware encoder does
@@ -48,93 +38,98 @@ are both Rust and share one protocol crate.
   vendor BMC.
 - **Hardware and firmware developers** who need to watch boot, flash images, and
   power-cycle boards remotely.
-- **Automation and AI-agent builders**: every device action is a JSON-RPC method,
-  reachable over WebRTC, plain HTTP, MQTT, or the Model Context Protocol.
+- **Automation and AI-agent builders**: device-control RPCs are reachable over
+  WebRTC, HTTP, MQTT or the Model Context Protocol.
 
 > [!NOTE]
-> RustKVM is under active development (workspace version `0.1.0`). There is no tagged
-> release yet; build from source as described below.
+> The current reference device is a Radxa ROCK 5T running Linux with systemd.
+> Deploy the application on that system; rebuilding or flashing a full firmware
+> image is optional. Workspace version: `0.1.0`.
 
 ## Features
 
 ### Remote console
 - **Hardware-accelerated video**: H.264 or H.265 via Rockchip MPP (`mpph264enc` /
-  `mpph265enc`) in a GStreamer pipeline, 60 fps by default, VBR / CBR / AVBR rate control.
+  `mpph265enc`) in a GStreamer pipeline, with VBR / CBR / AVBR rate control.
+  The CLI defaults to 60fps; the Radxa service is configured for 1440p120.
 - **Zero-copy streaming**: encoded frames go from GStreamer into WebRTC RTP as
   `bytes::Bytes` without a per-frame copy.
-- **Low-latency WebRTC** with Opus audio, Socket.IO
+- **Low-latency WebRTC** with Opus audio, WebSocket/Socket.IO
   signaling, and a self-healing video pipeline that restarts with backoff.
 - **Adjustable quality**, codec preference, video sleep mode, and a JPEG screenshot
   endpoint.
 - **EDID control** to present a chosen display identity to the target.
+- **On-demand capture**: the stream pauses when unused; screenshots and OCR can
+  request frames. Linux desktop display power follows capture activity.
+- **Local OCR**: PP-OCRv4 detection and recognition on the RK3588 NPU, running
+  inside `rustkvm_app`. Models load on first use; no Python service or cloud OCR
+  is needed. See [OCR setup](docs/vision.md).
 
 ### Input and USB
 - **USB HID gadget**: keyboard plus absolute and relative mouse, over a compact binary
   HID-RPC protocol on reliable and unreliable WebRTC data channels.
 - **Keyboard layouts** (English US/UK, German, French, Spanish, Italian, Japanese),
-  lock-key LED feedback, Ctrl+Alt+Del, text typing, and saved **keyboard macros**.
+  Caps Lock and Num Lock indicators, Ctrl+Alt+Del, text typing, and saved
+  **keyboard macros**. Mouse mode is selected in Settings → Keyboard & mouse.
 - **Mouse jiggler** to keep the target awake.
 - **Virtual media**: mount an ISO or disk image as a USB CD-ROM or disk, from device
   storage, an HTTP URL, a browser upload over WebRTC, or the bundled
   [netboot.xyz](https://netboot.xyz) image.
 
 ### Power and peripherals
-- **ATX power control** (power / reset buttons, power and HDD LED state) through GPIO.
-- **DC power extension** with on / off and restore-on-boot policy.
 - **Wake-on-LAN** with a saved device list.
-- **Serial console** and a **web terminal** on the device.
+- **Shell terminal** on the Radxa, selected alongside Linux and Windows.
+- **Hardware-dependent integrations**: ATX GPIO control, DC extensions and device
+  panel/backlight support remain in the code. They require matching hardware and
+  configuration and are not assumed to work on a bare Radxa board.
+- Serial settings and the legacy `serial` channel are compatibility interfaces,
+  not a completed physical UART console. The Shell terminal is a real local PTY.
 
 ### Automation and integration
 - **JSON-RPC 2.0 API** with 130+ methods, the same set the web UI uses.
 - **MCP server** at `POST /mcp`: screenshots, typing, key combos, mouse, power and a
   generic `rpc_call` tool, so Claude and other MCP clients can drive the target machine.
 - **API tokens** (`Authorization: Bearer rkvm_…`), stored only as SHA-256 hashes.
-- **MQTT with Home Assistant discovery**: ATX buttons, power and HDD LEDs, DC power
-  switch and voltage / current / power sensors.
+- **MQTT with Home Assistant discovery**; hardware-specific entities need the
+  corresponding extensions. MQTT is optional in the Radxa deployment.
 - **Prometheus metrics** at `/metrics` and an aggregated health report at
   `/device/health`.
 - **OpenAPI document** at `/api-doc/openapi.json` with a Scalar UI at `/scalar-ui`.
 
 ### Network and security
-- **HTTPS by default** with a self-signed certificate generated at startup (`rustls` +
-  `rcgen`), or a custom certificate.
+- **HTTP or self-signed HTTPS**, selected by the saved TLS mode. TLS changes take
+  effect after restarting the application; custom certificate installation is
+  not implemented by the current TLS API.
 - **Local auth**: password (bcrypt) or no-password mode, a first-run setup wizard, and
   rate-limited login with exponential backoff.
-- **mDNS** (`rustkvm.local`), static IP or DHCP, EasyTier status, and
-  optional cloud relay with OIDC.
-- **EasyTier** private networking for the web UI and WebRTC sessions. See the
-  [EasyTier setup guide](docs/easytier.md).
+- **NetworkManager IPv4 configuration**: DHCP or static IP, gateway and DNS apply
+  to the selected active connection. **OpenSSH** and root authorized keys are
+  managed under Settings → Access & security, without a developer-mode switch.
+- **Independent EasyTier service**, allowing P2P with relay fallback. RustKVM only
+  reads its local status; stopping either service does not stop the other.
+  See the [EasyTier setup guide](docs/easytier.md).
+- mDNS and cloud/OIDC integrations remain optional; both are disabled in the
+  current Radxa service. Its normal entry point is the EasyTier address.
 - **Linux desktop control** using KMS capture and uinput, with a web UI selector for the desktop or HDMI
   target, using the same hardware encoder and WebRTC connection. See
   [Linux desktop setup](docs/linux-desktop.md).
-- **Failsafe mode**, entered after a video-pipeline crash or on demand, so the device
-  stays reachable for recovery.
+- **Failsafe mode** for startup/crash recovery, separate from the video supervisor's
+  automatic pipeline restart.
 
 ## Interface overview
 
-The web UI is a single-page app served by the device itself.
+The web UI is a single-page app served by the device itself. The main sidebar has
+been removed; Settings is in the top-right toolbar.
 
 | Area | What you get |
 | --- | --- |
-| **Video view** | The live target screen. Click to capture keyboard and mouse; switch between absolute and relative pointer. |
-| **Toolbar** | Fullscreen, Ctrl+Alt+Del, stream quality up and down, device audio, OCR copy of on-screen text (on the device NPU, Chinese and English; see docs/vision.md), serial terminal, reboot, settings. |
-| **Status indicators** | Caps / Num / Scroll Lock LEDs reported by the target. |
-| **Settings drawer** | Features (USB emulation, mass storage, jiggler), virtual media, USB devices, video codec and sleep, EDID, keyboard layout, network (DHCP / static), Wake-on-LAN, MQTT, display rotation and backlight, SSH key, password, log level, About. |
-| **Advanced settings** | ATX and DC power with restore policy, extension selection, keyboard macros, serial console, TLS (self-signed or custom), EasyTier status, cloud, OpenSSH access, factory reset. |
+| **Target selector** | Linux controls the Radxa desktop; Shell opens its local terminal; Windows selects the HDMI/USB target, which can also run another OS or firmware. |
+| **Video view** | Click to capture keyboard and mouse. Pointer mode is configured under Keyboard & mouse; KMS does not include a separate hardware cursor plane, so absolute mode uses a local pointer. |
+| **Toolbar** | Connection status, target selector, Caps/Num indicators, Ctrl+Alt+Del, quality, audio, OCR, focus mode, fullscreen and Settings. |
+| **Settings** | General, Video, Keyboard & mouse, Virtual media, Network, Access & security, Hardware and System pages. No main sidebar, Scroll Lock indicator or toolbar mouse-mode switch. |
+| **Access & network** | Actual NetworkManager settings, EasyTier status, OpenSSH enable/disable and root public keys, application password and TLS mode. |
 
 First launch opens a **setup wizard** where you choose password or no-password mode.
-
-| | Light | Dark |
-| --- | --- | --- |
-| **Remote desktop** | <img src="docs/assets/demo/light-02-remote-desktop.webp" width="400" alt="Remote desktop, light"> | <img src="docs/assets/demo/dark-02-remote-desktop.webp" width="400" alt="Remote desktop, dark"> |
-| **Sidebar pinned** | <img src="docs/assets/demo/light-03-sidebar-pinned.webp" width="400" alt="Sidebar pinned, light"> | <img src="docs/assets/demo/dark-03-sidebar-pinned.webp" width="400" alt="Sidebar pinned, dark"> |
-| **Settings** | <img src="docs/assets/demo/light-04-settings-general.webp" width="400" alt="Settings, General page, light"> | <img src="docs/assets/demo/dark-04-settings-general.webp" width="400" alt="Settings, General page, dark"> |
-| **Focus mode** | <img src="docs/assets/demo/light-09-focus-mode.webp" width="400" alt="Focus mode, light"> | <img src="docs/assets/demo/dark-09-focus-mode.webp" width="400" alt="Focus mode, dark"> |
-| **Connect** | <img src="docs/assets/demo/light-01-connect.webp" width="400" alt="Connect card"> | |
-
-<img src="docs/assets/demo/rustkvm-ui-tour.gif" alt="Pinning the sidebar, opening Settings and switching to the dark theme" width="800">
-
-Click any image for full size. How these were captured and their sources: [docs/assets/demo/README.md](docs/assets/demo/README.md).
 
 ## Architecture
 
@@ -143,23 +138,25 @@ flowchart LR
     subgraph Target["Target computer"]
         HDMI[HDMI out]
         USB[USB port]
-        ATX[ATX header]
     end
 
     subgraph Device["RK3588 running rustkvm_app"]
         CAP["HDMI-RX capture<br/>/dev/video0"] --> MPP["GStreamer + MPP<br/>H.264 / H.265"]
+        KMS["Radxa Linux desktop<br/>KMS DMA-BUF capture"] --> MPP
         MPP --> RTC["WebRTC<br/>video, audio, data channels"]
         RTC --> RPC["JSON-RPC registry<br/>130+ methods"]
         RTC --> HID["HID-RPC"]
-        HID --> GADGET["USB gadget<br/>HID + mass storage"]
-        RPC --> GPIO["ATX / DC power<br/>GPIO, sysfs"]
-        WEB["Salvo HTTPS<br/>REST, Socket.IO, /mcp, /metrics"] --> RPC
+        HID --> INPUT["Target input routing"]
+        INPUT --> GADGET["USB gadget<br/>HID + mass storage"]
+        INPUT --> UINPUT["Linux uinput"]
+        WEB["Salvo HTTP / HTTPS<br/>REST, Socket.IO, /mcp, /metrics"] --> RPC
+        RPC --> OCR["PP-OCRv4<br/>RK3588 NPU, on demand"]
+        RTC --> PTY["Local Shell PTY<br/>terminal data channel"]
         MQTT["MQTT + Home Assistant"] --> RPC
     end
 
     HDMI --> CAP
     GADGET --> USB
-    GPIO --> ATX
 
     Browser["Browser<br/>Leptos / WASM UI"] <--> RTC
     Browser <--> WEB
@@ -178,13 +175,14 @@ rustkvm/
 │   ├── rkvm-core/        # startup wall-clock sync, shared error types
 │   ├── rkvm-net/         # mDNS, Wake-on-LAN, local-IP discovery
 │   ├── rkvm-proto/       # protocol types shared with the frontend (HID-RPC, JSON-RPC, keymaps)
+│   ├── rkvm-vision/      # PP-OCRv4 inference on the RK3588 NPU
 │   └── rkvm-web/         # Leptos 0.8 CSR frontend, built with Trunk (not a workspace member)
 ├── assets/images/        # built-in virtual-media images
 ├── ci/                   # Docker images: cross toolchain, devkit, firmware builder
 ├── os/rk3588/            # firmware layer: pinned SDK manifest, patches, rootfs overlay
-├── scripts/              # devkit.sh, build-app.sh, build-firmware.sh
+├── scripts/              # builds, model conversion, Radxa services and startup helpers
 ├── rust/                 # rust-lang/rust submodule for the self-built stage2 toolchain
-└── dev_deploy.sh         # build and deploy to a device over SSH
+└── dev_deploy.sh         # legacy Buildroot init-script deployment
 ```
 
 [`AGENTS.md`](AGENTS.md) holds the full module tree, conventions and gotchas.
@@ -194,10 +192,11 @@ rustkvm/
 | Component | Requirement |
 | --- | --- |
 | SoC | Rockchip **RK3588** (aarch64), with Rockchip MPP and the `gstreamer-rockchip` plugins |
-| Video in | HDMI-RX exposed as a V4L2 device (`/dev/video0` by default) |
-| USB | OTG / device-mode port for the USB HID and mass-storage gadget |
+| Reference board | Radxa ROCK 5T; other RK3588 boards need matching drivers and device paths |
+| Video in | HDMI-RX/V4L2 for an attached target; DRM/KMS for the Radxa desktop |
+| USB | OTG / device-mode port for controlling an attached target; local desktop input uses uinput |
 | Power control | Optional ATX and DC extension boards wired to GPIO |
-| OS | Buildroot-based Linux image for RK3588 (see [Building from source](#building-from-source)) |
+| OS | Linux with Rockchip multimedia drivers/plugins; current deployment uses systemd, NetworkManager and OpenSSH |
 
 ## How it compares
 
@@ -205,7 +204,7 @@ RustKVM sits next to two well-known open-source IP-KVMs and borrows ideas from b
 
 | | **RustKVM** | [JetKVM](https://github.com/jetkvm/kvm) | [PiKVM](https://github.com/pikvm/pikvm) |
 | --- | --- | --- | --- |
-| Hardware | Any RK3588 board with HDMI-RX | JetKVM device | Raspberry Pi + capture board |
+| Hardware | Radxa ROCK 5T reference; RK3588 with matching drivers | JetKVM device | Raspberry Pi + capture board |
 | Device software | Rust | Go | Python |
 | Web UI | Rust / WebAssembly (Leptos) | React | JavaScript |
 | License | GPL-2.0-only | GPL-2.0 | GPL-3.0 |
@@ -216,25 +215,41 @@ What RustKVM focuses on:
   encoding stays off the CPU.
 - **One language end to end**: backend, frontend and the shared protocol crate are all
   Rust, and the tree carries no hand-written C (EDID ioctls go through `rustix`).
-- **Agent-ready API**: every action is a JSON-RPC method, exposed over HTTP, MQTT and a
+- **Agent-ready API**: device-control RPCs are exposed over HTTP, MQTT and a
   built-in MCP endpoint with API-token auth.
 
 ## Quick start
 
-The full walkthrough, including flashing and wiring, is in
-[docs/getting-started.md](docs/getting-started.md).
+The current deployment runs on the Radxa's existing Linux system. See
+[getting started](docs/getting-started.md) and the
+[runtime layout](docs/radxa-runtime-layout.md) for setup and service files.
 
-1. **Flash** a firmware image to a microSD card ([docs/quickstart.md](docs/quickstart.md)),
-   from a release or built yourself (next section). It already runs RustKVM.
-2. **Open** `https://<device_ip>/` (or `https://rustkvm.local/`) and accept the
-   self-signed certificate.
-3. **Finish the setup wizard**, then click the video view to take control.
-4. **Deploy your own build** (optional): save your public key and enable SSH under
-   Settings → Access & security → SSH access, then
+1. Build the ARM64 application, including the frontend, on a Linux/WSL build host.
+2. Install it as `/root/Work/rustkvm/build/rustkvm_app`, with configuration,
+   scripts, EDID and OCR models under `/root/Work/rustkvm/runtime/`.
+   `/userdata/rustkvm` is a compatibility symlink to that runtime directory.
+3. Configure EasyTier independently under `/userdata/easytier/`, using unique
+   virtual IPs, matching credentials, P2P enabled and an available peer/relay.
+4. Start `easytier.service` and `rustkvm-app.service`. The current deployment is
+   `http://10.89.57.1:8443/`; a fresh configuration uses self-signed HTTPS unless
+   TLS is disabled. Use the protocol and port configured on your device.
+5. Complete the setup wizard on a fresh device and select Linux, Shell or Windows.
 
-   ```bash
-   ./dev_deploy.sh -r <device_ip>   # builds in the devkit unless you have stage2
-   ```
+On the installed Radxa:
+
+```bash
+rustkvm status
+rustkvm start
+rustkvm stop
+rustkvm restart
+rustkvm enable     # boot startup
+rustkvm disable
+systemctl status easytier
+```
+
+For an application update, stop RustKVM gracefully, copy the new binary to
+`build/rustkvm_app`, make it executable, then start it. The legacy `dev_deploy.sh`
+targets the optional Buildroot init-script layout, not this systemd deployment.
 
 Useful runtime flags (all also settable via `RUSTKVM_*` environment variables, see
 `rustkvm_app --help`):
@@ -257,7 +272,9 @@ scripts/devkit.sh run scripts/build-app.sh   # → out/app/rustkvm_app-aarch64-u
 scripts/devkit.sh firmware                   # → out/firmware/ SD and eMMC images
 ```
 
-Only Docker and git are needed; the images are public and pulled without a login.
+The firmware command is optional and is not the current Radxa installation path.
+The container path uses public build images; direct Radxa builds can instead use
+an ARM64 cross compiler and a sysroot matching the board's installed Linux system.
 Pinned versions, disk space, caches, proxies and the firmware build are covered in
 [`docs/building.md`](docs/building.md); renaming and rebranding your build in
 [`docs/customizing.md`](docs/customizing.md). The manual setup below is what the
@@ -266,10 +283,10 @@ containers automate, and you only need it to work without Docker.
 ### 1. Frontend (any host)
 
 ```bash
-rustup target add wasm32-unknown-unknown
-cargo install trunk
+rustup target add --toolchain stable wasm32-unknown-unknown
+cargo +stable install trunk
 cd crates/rkvm-web
-trunk build --release      # output: crates/rkvm-web/dist/
+trunk build --release --locked      # output: crates/rkvm-web/dist/
 # trunk serve              # dev server on :9000
 ```
 
@@ -281,16 +298,23 @@ not stream video there (no MPP), but it is the fastest loop for backend work.
 ```bash
 sudo apt install libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev
 mkdir -p crates/rkvm-web/dist && touch crates/rkvm-web/dist/index.html   # or a real Trunk build
-cargo +nightly clippy --workspace --release --all-targets -- -D warnings
-cargo +nightly test --workspace
+(
+  export PKG_CONFIG_SYSROOT_DIR=/
+  export PKG_CONFIG_LIBDIR=/usr/lib/x86_64-linux-gnu/pkgconfig:/usr/share/pkgconfig
+  export PKG_CONFIG_PATH=$PKG_CONFIG_LIBDIR
+  cargo +nightly clippy --workspace --release --all-targets -- -D warnings
+  cargo +nightly test --workspace
+)
 ```
 
 ### 3. Device build (aarch64 / RK3588)
 
-Without Docker, the binary needs the Buildroot RK3588 host toolchain and a nightly Rust
-with `rust-src` (`-Z build-std`). The reference workbench uses a self-built `stage2`
-toolchain, which `rust-toolchain.toml` names; with the pinned nightly instead, set
-`RUSTUP_TOOLCHAIN=nightly-2026-06-14` (this is what the devkit does).
+Without Docker, use an ARM64 toolchain/sysroot matching the target Linux system
+and a nightly Rust with `rust-src` (`-Z build-std`). The repository's Cargo config
+defaults to the Buildroot toolchain; [the direct Radxa build instructions](docs/building.md#direct-builds-for-the-installed-radxa-linux-system)
+explain the overrides for the installed Radxa Linux system.
+`rust-toolchain.toml` names the optional self-built `stage2` toolchain; the devkit
+instead selects `nightly-2026-06-14`.
 
 <details>
 <summary><b>Step-by-step cross-compilation setup</b></summary>
@@ -306,7 +330,7 @@ graph LR
 
 ```bash
 sudo apt update
-sudo apt install pkg-config gcc-arm-linux-gnueabihf clang llvm-dev libclang-dev unzip \
+sudo apt install pkg-config gcc-aarch64-linux-gnu clang llvm-dev libclang-dev unzip \
   build-essential zstd device-tree-compiler gperf libnl-3-dev libdbus-1-dev \
   libelf-dev libmpc-dev dwarves bc openssl flex bison libssl-dev python3 \
   python-is-python3 texinfo kmod cmake
@@ -370,7 +394,7 @@ Every endpoint below except the public ones requires a session cookie or an
 | Web UI | `GET /` | Single-page app (embedded) |
 | JSON-RPC over HTTP | `POST /device/rpc` | Call any of the 130+ RPC methods |
 | MCP | `POST /mcp` | Model Context Protocol (Streamable HTTP, JSON responses) |
-| WebRTC | `POST /webrtc/session`, Socket.IO `/` | Video, audio, and the `rpc` / `hidrpc` data channels |
+| WebRTC | `WS /webrtc/signaling/client`; also `POST /webrtc/session` and Socket.IO `/` | Video, audio, RPC, HID and terminal data channels |
 | Screenshot | `GET /device/screenshot` | Current screen as JPEG |
 | Health | `GET /device/health` | `ok` / `degraded` plus issues |
 | Metrics | `GET /metrics` | Prometheus (public) |
@@ -378,7 +402,9 @@ Every endpoint below except the public ones requires a session cookie or an
 
 ```bash
 # Create an API token once (from a logged-in session), then call any method with it.
-curl -k https://rustkvm.local/device/rpc \
+export RUSTKVM_URL=http://10.89.57.1:8443
+curl "$RUSTKVM_URL/device/rpc" \
+  -H 'Content-Type: application/json' \
   -H "Authorization: Bearer $RUSTKVM_TOKEN" \
   -d '{"jsonrpc":"2.0","id":1,"method":"getHealth"}'
 ```
@@ -386,14 +412,18 @@ curl -k https://rustkvm.local/device/rpc \
 Connect an MCP client such as Claude Code:
 
 ```bash
-claude mcp add --transport http rustkvm https://rustkvm.local/mcp \
+claude mcp add --transport http rustkvm "$RUSTKVM_URL/mcp" \
   --header "Authorization: Bearer $RUSTKVM_TOKEN"
 ```
 
 ## Documentation
 
-- [`docs/quickstart.md`](docs/quickstart.md): flash a release image and log in
-- [`docs/getting-started.md`](docs/getting-started.md): flash, deploy, wire up and log in on an RK3588 board
+- [`docs/quickstart.md`](docs/quickstart.md): connect to the installed Radxa services
+- [`docs/getting-started.md`](docs/getting-started.md): prepare, deploy and manage the Radxa application
+- [`docs/radxa-runtime-layout.md`](docs/radxa-runtime-layout.md): Work directory, systemd services and persistent data
+- [`docs/linux-desktop.md`](docs/linux-desktop.md): Linux capture, uinput and headless displays
+- [`docs/easytier.md`](docs/easytier.md): independent P2P networking and relay fallback
+- [`docs/vision.md`](docs/vision.md): local PP-OCRv4 models and APIs
 - [`docs/building.md`](docs/building.md): Docker devkit, application and firmware builds
 - [`docs/customizing.md`](docs/customizing.md): your own hostname, name, USB IDs and firmware version
 - [`docs/api.md`](docs/api.md): HTTP, JSON-RPC, MCP, HID-RPC and metrics reference

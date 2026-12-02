@@ -1,7 +1,9 @@
 # Building RustKVM
 
-Two build products, both reproducible on any x86_64 Linux host (WSL2 included) with
-only Docker installed:
+The current Radxa installation uses the application on an existing Linux system.
+The repository also retains an optional full Buildroot firmware path. The Docker
+devkit targets that Buildroot toolchain; direct builds for the Radxa system must
+use a compatible ARM64 cross compiler and sysroot.
 
 | Product | Command | Output |
 | --- | --- | --- |
@@ -23,9 +25,10 @@ images are public. Your user must be able to run `docker` (member of the `docker
 group, or Docker Desktop's WSL integration).
 
 > [!NOTE]
-> **WSL2:** Docker and the Linux filesystem live in a virtual disk on the Windows system
-> drive, so free space on `C:` is the real limit, whatever `df /` says. Clone and build
-> on the Linux filesystem (`~/...`), not under `/mnt/c`.
+> **WSL2:** build and Docker data occupy their respective virtual disks, whose
+> location depends on the installation. Check free space on the drive that stores
+> them. Prefer the Linux filesystem for build/SDK trees; Windows mounts can affect
+> performance and SDK symlinks.
 
 ## Pinned versions
 
@@ -49,10 +52,9 @@ scripts/devkit.sh run scripts/build-app.sh
 ```
 
 The first run pulls the published devkit image,
-`ghcr.io/rust-kvm/rustkvm-devkit:nightly-2026-06-14` (about 3 GB unpacked) and takes
-about 7 minutes on 16 threads; it needs about 5 GB of disk in all (image, `target/` and
-the cargo cache in `~/.cache/rustkvm`). `out/app/` then holds `rustkvm_app-aarch64-unknown-linux-gnu`, its `.sha256` (the same pair the OTA
-updater installs) and `BUILD_INFO`.
+`ghcr.io/rust-kvm/rustkvm-devkit:nightly-2026-06-14` (about 3 GB unpacked).
+Build time and space depend on the host and cache state. `out/app/` holds
+`rustkvm_app-aarch64-unknown-linux-gnu`, its `.sha256` and `BUILD_INFO`.
 
 The devkit image sits on `ghcr.io/rust-kvm/rk3588-buildkit:20250527`, the cross gcc and
 sysroot extracted from the firmware build with documentation and target executables
@@ -79,7 +81,34 @@ cd crates/rkvm-web && trunk serve        # UI dev server on :9000
 VS Code / any devcontainer client: open the repository and choose *Reopen in
 Container*; `.devcontainer/devcontainer.json` uses the same image.
 
-Deploy to a board on the network as before: `./dev_deploy.sh -r <device_ip>`.
+For the current Radxa systemd layout, stop `rustkvm-app.service`, copy the device
+binary to `/root/Work/rustkvm/build/rustkvm_app`, make it executable and start the
+service. See [getting started](getting-started.md). `dev_deploy.sh` instead targets
+the optional Buildroot init-script layout.
+
+### Direct builds for the installed Radxa Linux system
+
+The checked-in `.cargo/config.toml` defaults to `/opt/rk3588-buildkit`. Override
+those settings when using the installed Radxa system's cross compiler/sysroot:
+
+```bash
+export CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=/path/to/aarch64-radxa-gcc
+export CC_aarch64_unknown_linux_gnu=$CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER
+export PKG_CONFIG_SYSROOT_DIR=/path/to/radxa-sysroot
+export PKG_CONFIG_LIBDIR=$PKG_CONFIG_SYSROOT_DIR/usr/lib/aarch64-linux-gnu/pkgconfig:$PKG_CONFIG_SYSROOT_DIR/usr/share/pkgconfig
+export PKG_CONFIG_PATH=$PKG_CONFIG_LIBDIR
+export PKG_CONFIG_ALLOW_CROSS=1
+
+# Build the real frontend first, then the device binary.
+(cd crates/rkvm-web && trunk build --release --locked)
+cargo +nightly-2026-06-14 build --locked -Z build-std=std,panic_abort \
+  --target aarch64-unknown-linux-gnu -p rustkvm --bin rustkvm_app --release
+```
+
+The compiler or wrapper must pass the matching sysroot to the C compiler/linker;
+`PKG_CONFIG_SYSROOT_DIR` alone only affects package discovery. Install `rust-src`
+and the ARM64 target for the selected nightly. The application is cross-compiled
+on the build host, not compiled by the Radxa service at startup.
 
 ## 2. Firmware image
 

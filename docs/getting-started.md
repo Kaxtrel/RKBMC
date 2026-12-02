@@ -1,123 +1,127 @@
-# Getting started on an RK3588 board
+# Getting started on Radxa
 
-This guide takes you from a bare RK3588 board to controlling a target computer in the
-browser, with an application you built yourself. It assumes you have built the
-application (and, if you want your own image, the firmware) with the Docker devkit as
-described in [building.md](building.md):
+The current deployment runs `rustkvm_app` on the Radxa's existing Linux system,
+managed by systemd. It does not require a custom firmware image. The optional
+Buildroot image path in `os/rk3588/` uses a different init-script layout.
 
-```bash
-scripts/devkit.sh run scripts/build-app.sh   # out/app/
-scripts/devkit.sh firmware                   # out/firmware/ (optional)
+## 1. Requirements and wiring
+
+- RK3588 Linux with Rockchip MPP and GStreamer plugins; the reference board is
+  Radxa ROCK 5T. Install the system's matching multimedia drivers and libraries.
+- HDMI-RX/V4L2 and a USB OTG/device-mode port for an attached computer. Connect
+  the computer's HDMI output to HDMI IN, and Radxa's device-mode USB to that computer.
+- For the Radxa desktop: a running desktop session, supported DRM/KMS layout and
+  `/dev/uinput`. KDE Plasma X11 has been tested. Headless operation needs an active
+  display output; see [Linux desktop](linux-desktop.md).
+- NetworkManager for IPv4 configuration and OpenSSH for the SSH settings page.
+- EasyTier on the Radxa and control machine if using the virtual network.
+
+ATX/DC extensions and panel/backlight controls require separate compatible
+hardware. They are not requirements for HDMI video, USB input or the Linux desktop.
+
+## 2. Place source, executable and runtime files
+
+Build the frontend and ARM64 executable on a Linux/WSL host using
+[building.md](building.md). Keep source at `/root/Work/rustkvm` on the board, put
+the executable at `build/rustkvm_app`, and persistent data under `runtime/`.
+Make the installed executable and startup scripts executable.
+
+Use the layout in [radxa-runtime-layout.md](radxa-runtime-layout.md):
+
+```text
+/root/Work/rustkvm/
+├── app/, crates/, scripts/, docs/, Cargo.toml
+├── build/rustkvm_app
+└── runtime/
+    ├── config.toml
+    ├── rustkvm.env
+    ├── scripts/
+    ├── edid/
+    ├── vision/
+    └── images/
 ```
 
-## 1. What you need
+The existing binary uses fixed `/userdata/rustkvm` data paths. On this deployment,
+that path is a symlink to `/root/Work/rustkvm/runtime`. For a fresh installation,
+create the link after creating the runtime directory. If the old path already
+contains data, back it up and migrate it before replacing the directory with a
+link; do not create a second, empty configuration tree.
 
-| Item | Notes |
-| --- | --- |
-| RK3588 board | With an **HDMI input** (HDMI-RX) and a USB port that supports **device / OTG mode** |
-| RustKVM firmware image | `rustkvm-rk3588-<version>-sd.img.gz` or `-eflasher.img.gz`, from a release or your own `out/firmware/` |
-| microSD card | 8 GB or larger |
-| HDMI cable | Target's video output → board's HDMI input |
-| USB cable | Board's OTG port → a USB port on the target (keyboard, mouse and virtual media) |
-| Network | Ethernet or Wi-Fi on the same network as your browser |
-| Optional | ATX extension wired to the target's front-panel header, DC power extension |
+Copy the board-specific helpers from `scripts/radxa/` and shared
+`scripts/wait-linux-desktop.sh` / `wait-x11-desktop.sh` into `runtime/scripts/`.
+The environment example is `scripts/radxa/rustkvm.env.example`; adapt audio,
+display and WoL settings to the board. Environment files should be root-readable
+only (`chmod 600`).
 
-## 2. Flash the firmware
+EDID files are device configuration, not bundled release assets. Provide
+`runtime/edid/hdmi-in.edid` for the HDMI input helper and
+`runtime/edid/headless-1440p120.bin` for the headless helper when using them.
+The tested deployment uses a 1440p120 headless EDID. Install the headless service
+only when that output is wanted; also unset `RUSTKVM_HEADLESS_CONNECTOR` if no
+startup helper should force an output on.
 
-Write the image to a microSD card exactly as in [quickstart.md](quickstart.md#1-write-the-installer-card):
-the `-eflasher` image installs to eMMC, the `-sd` image runs from the card. Boot the
-board, find its IP address in your router's DHCP list, open `https://<device_ip>/` and
-finish the setup wizard.
+OCR is optional. Install PP-OCRv4 models, dictionary and the appropriate NPU runtime
+under `runtime/vision/` following [vision.md](vision.md). Missing models make OCR
+calls fail; they do not prevent ordinary video and input control.
 
-The firmware already runs RustKVM, so you can stop here. The next section replaces the
-application with one you are working on.
+## 3. Install independent systemd services
 
-## 3. Deploy RustKVM
+EasyTier executables and its private environment belong under `/userdata/easytier/`.
+Use `scripts/radxa/easytier.env.example`, replace the example secret and peer, and
+follow [easytier.md](easytier.md). Each node needs a unique virtual IP. Allow P2P;
+the public peer can provide discovery and relay fallback.
 
-On the Radxa systemd image, the Enable SSH switch controls OpenSSH (`ssh.service`)
-and persists its startup setting. The switch shows whether the service is running.
-The SSH access page reads and replaces `/root/.ssh/authorized_keys`; existing keys
-are shown, so keep any keys that should retain access. To use public key login:
+The service templates are in `scripts/radxa/`. Adapt their paths and listener IPs,
+install the required units in `/etc/systemd/system/`, then run
+`systemctl daemon-reload`. Enable `easytier.service` and `rustkvm-app.service` for
+boot startup. If using the headless EDID, enable `rustkvm-headless-edid.service`;
+its startup link is under RustKVM, and stopping RustKVM releases its override.
 
-1. Settings → Access & security → **SSH access**: paste your public key (`~/.ssh/id_ed25519.pub`)
-   and save.
-2. On the same page, tick **Enable SSH**. The device starts the SSH
-   server; `ssh root@<device_ip>` now works with that key.
+The app service loads USB gadget modules before startup. It is ordered after
+EasyTier but does not require it as a systemd dependency. The current listener
+still needs its configured virtual address to exist before application startup.
 
-Then, from the repository:
-
-```bash
-./dev_deploy.sh -r <device_ip>
-```
-
-The script builds `rustkvm_app` (with the self-built `stage2` toolchain if you have one,
-otherwise in the devkit), stops the running instance gracefully, copies the binary to
-`/userdata/rustkvm/bin/` and opens an SSH session on the board. Start the service from
-that session:
+The management command is `runtime/scripts/rustkvm`, linked from
+`/usr/local/bin/rustkvm`. After installation:
 
 ```bash
-/etc/init.d/S99rustkvm restart
-tail -f /userdata/rustkvm/log/rustkvm_app.log
+systemctl start easytier
+rustkvm start
+rustkvm status
+journalctl -u rustkvm-app -n 50 --no-pager
 ```
 
-> [!WARNING]
-> `rustkvm_app` arms the hardware watchdog. Stop it with `/etc/init.d/S99rustkvm stop`
-> or `killall rustkvm_app` (SIGTERM). `killall -9` or `fuser -k` while it runs makes the
-> watchdog reboot the board.
+## 4. Connect and select a target
 
-To go back to the application shipped in the image, delete
-`/userdata/rustkvm/bin/rustkvm_app` and restart the service; it copies the factory copy
-from `/usr/lib/rustkvm/` again.
+The current deployment uses `http://10.89.57.1:8443/`. A fresh configuration uses
+self-signed HTTPS unless TLS is disabled. Use the actual configured protocol and
+port; the `--https-addr` flag name does not force TLS when the saved mode is disabled.
+Current mDNS and cloud connections are disabled, so do not assume a `.local` URL.
 
-## 4. Connect the target
+Complete the password/no-password setup on a fresh configuration, then select:
 
-1. HDMI cable from the target to the board's HDMI input.
-2. USB cable from the board's OTG port to the target.
-3. Optionally, wire the ATX extension to the target's power and reset headers.
+- **Linux**: Radxa desktop, using KMS and uinput by default.
+- **Shell**: local Radxa terminal over a real PTY.
+- **Windows**: attached HDMI/USB computer; it can run another OS or firmware too.
 
-## 5. First login
+Set pointer mode under Keyboard & mouse. KMS does not include separate hardware
+cursor planes; absolute mode supplies a browser-local pointer. Physical serial
+console settings are compatibility interfaces, not a working UART bridge.
 
-1. Open `https://<device_ip>/` or `https://rustkvm.local/` (mDNS).
-2. Accept the self-signed certificate. It is generated at every start, so browsers
-   warn until you install your own certificate under Settings → TLS.
-3. The **setup wizard** asks for a device password, or no-password mode for a trusted
-   lab network.
-4. Click the video view to capture keyboard and mouse. Press the toolbar buttons for
-   Ctrl+Alt+Del, fullscreen, quality and audio.
+SSH enable/disable and root public keys are under Access & security. Saving keys
+replaces `/root/.ssh/authorized_keys`, so retain any keys that should keep access.
+There is no developer-mode gate for OpenSSH.
 
-## 6. Next steps
+## 5. Updates and troubleshooting
 
-- **Boot an installer**: Settings → Virtual media → mount an ISO by URL, from device
-  storage, or the bundled netboot.xyz image.
-- **Power control**: Settings → Power for ATX power / reset and DC power.
-- **Automation**: create an API token (`createApiToken`) and use `POST /device/rpc` or
-  connect an MCP client to `POST /mcp`. See the [API reference](api.md).
-- **Home Assistant**: Settings → MQTT, with discovery enabled.
-- **Monitoring**: scrape `/metrics` with Prometheus; check `/device/health`.
+For an update, build the real frontend first, save the current executable privately,
+stop `rustkvm-app.service`, replace `build/rustkvm_app`, set executable permissions
+and start the service. Use `rustkvm stop/start` or systemctl, not `killall -9`.
+`dev_deploy.sh` is for the separate Buildroot init-script layout.
 
-## Files on the device
-
-| Path | Contents |
-| --- | --- |
-| `/userdata/rustkvm/bin/rustkvm_app` | The binary |
-| `/userdata/rustkvm/config.toml` | Configuration (a legacy `config.json` is migrated automatically) |
-| `/usr/lib/rustkvm/rustkvm_app` | Factory copy in the image, installed when the one above is missing |
-| `/userdata/rustkvm/log/rustkvm_app.log` | Log, rotated to `rustkvm_app.log.1` at 8 MB |
-| `/userdata/rustkvm/log/rustkvm_app.out` | The app's stdout/stderr: panic messages and restarts by the init script |
-| `/root/.ssh/authorized_keys` | Root OpenSSH public keys managed by the SSH access page |
-| `/userdata/rustkvm/.enablefailsafe` | Create this file to force failsafe mode on the next start |
-| `/tmp/rustkvm/` | TLS certificate and key (not persisted) |
-
-## Troubleshooting
-
-| Symptom | What to check |
-| --- | --- |
-| Black video | HDMI cable and source resolution; `getVideoState` / `GET /device/health` report signal and errors; `restartVideoPipeline` restarts the pipeline. |
-| Keyboard or mouse does nothing | The OTG cable must go to a data-capable port; `getUSBState` should report `configured`. |
-| `Text file busy` on redeploy | Run `killall rustkvm_app` and wait before copying. Only if that fails: `killall -9 rustkvm_app; sleep 2`. |
-| Browser cannot reach `rustkvm.local` | mDNS may be blocked on your network; use the IP address. |
-| `ssh: connect ... refused` | Enable SSH under Access & security → SSH access (step 3) |
-| Locked out after failed logins | Login is rate-limited with exponential backoff (up to 2 hours); wait or restart the service. |
-
-Still stuck? Open a [bug report](https://github.com/Kaxtrel/rustkvm/issues/new/choose)
-with the log and a diagnostics bundle from `GET /diagnostics`.
+Check `http://127.0.0.1:8000/device/health` on the board and
+`journalctl -u rustkvm-app`. A video-idle state with no viewer can be normal.
+For no HDMI picture, check input timing and cables; for no USB input, check the
+device-mode cable and USB `configured` state; for no EasyTier access, inspect
+`easytier-cli peer` and confirm the intended node is P2P or relayed as expected.
+Do not infer a working client route just because the public server itself is P2P.
