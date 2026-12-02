@@ -1,81 +1,414 @@
+<div align="center">
+
+<img src="docs/assets/social-preview.png" alt="RustKVM: open-source KVM-over-IP for RK3588, written in Rust" width="820">
+
 # RustKVM
 
-Kaxtrel 个人维护的 Radxa / RK3588 远程控制项目。通过浏览器查看和控制 Linux 桌面，或通过 HDMI 输入和 USB 键鼠控制外接电脑。
+**Open-source KVM-over-IP for the Rockchip RK3588, written end to end in Rust.**
+Control any computer from your browser at BIOS level: hardware-encoded video over WebRTC,
+USB keyboard and mouse emulation, virtual media, ATX power control, and a built-in
+MCP endpoint so AI agents can operate the machine too.
 
-## 功能
+[![CI](https://github.com/Kaxtrel/rustkvm/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Kaxtrel/rustkvm/actions/workflows/ci.yml)
+[![Web CI](https://github.com/Kaxtrel/rustkvm/actions/workflows/web.yml/badge.svg?branch=main)](https://github.com/Kaxtrel/rustkvm/actions/workflows/web.yml)
+[![License: GPL-2.0-only](https://img.shields.io/badge/license-GPL--2.0--only-blue.svg)](LICENSE)
+[![Rust 2024](https://img.shields.io/badge/rust-edition%202024-orange.svg?logo=rust)](https://doc.rust-lang.org/edition-guide/rust-2024/index.html)
+[![Platform: RK3588](https://img.shields.io/badge/platform-RK3588%20aarch64-8A2BE2.svg)](#hardware)
 
-- Linux 桌面：KMS 抓屏、MPP 硬件编码、uinput 键鼠输入。
-- Windows / 外接电脑：HDMI 采集、USB HID 键盘、绝对和相对鼠标。
-- WebRTC 视频和数据通道，支持 H.264 / H.265、分辨率和帧率协商。
-- 本地 PP-OCRv4，使用 RK3588 NPU，首次调用时加载模型。
-- EasyTier 独立组网，优先 P2P，无法直连时可通过中继连接。
-- OpenSSH 访问管理、NetworkManager DHCP / 静态 IPv4 设置、网络唤醒。
-- 虚拟介质、Web 终端、键盘宏、JSON-RPC 和 MCP 接口。
+[Features](#features) · [Interface](#interface-overview) · [Architecture](#architecture) · [Quick start](#quick-start) · [Build](#building-from-source) · [API](#api-overview) · [Contributing](CONTRIBUTING.md) · [中文](README.zh-CN.md)
 
-已在 Radxa ROCK 5T 上验证 Linux 和 HDMI 两种目标的 2560×1440@120Hz 采集。实际接收帧率和延迟取决于网络、客户端和画面内容。
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/demo/dark-02-remote-desktop.webp">
+  <img src="docs/assets/demo/light-02-remote-desktop.webp" alt="RustKVM web UI showing a Windows 11 target at 3840×2160, 60 fps" width="900">
+</picture>
 
-## 项目结构
+<img src="docs/assets/demo/rustkvm-demo.gif" alt="Driving the target from the browser: moving its cursor, scrolling the GitHub page, clicking the search box and typing WebRTC" width="900">
+
+<sub>The target's own cursor and keyboard, driven from the browser over USB HID while its 4K60 screen streams back. More screenshots under <a href="#interface-overview">Interface overview</a>; full-resolution clip: <a href="docs/assets/demo/rustkvm-demo.webm">WebM</a>.</sub>
+
+</div>
+
+---
+
+## What is RustKVM?
+
+RustKVM turns an RK3588 single-board computer into an **IP-KVM**: plug its HDMI input
+and USB OTG port into a target machine, and you get that machine's screen, keyboard,
+mouse, storage and power button in a web browser, from boot firmware onwards, with no
+software installed on the target.
+
+It is a Rust rewrite of the device side of the [JetKVM](https://github.com/jetkvm/kvm)
+approach, re-targeted at the RK3588 so the SoC's **Rockchip MPP** hardware encoder does
+the video work. The backend and the browser frontend (Leptos compiled to WebAssembly)
+are both Rust and share one protocol crate.
+
+**Who it is for**
+
+- **Homelab and server operators** who want BIOS-level remote access without a
+  vendor BMC.
+- **Hardware and firmware developers** who need to watch boot, flash images, and
+  power-cycle boards remotely.
+- **Automation and AI-agent builders**: every device action is a JSON-RPC method,
+  reachable over WebRTC, plain HTTP, MQTT, or the Model Context Protocol.
+
+> [!NOTE]
+> RustKVM is under active development (workspace version `0.1.0`). There is no tagged
+> release yet; build from source as described below.
+
+## Features
+
+### Remote console
+- **Hardware-accelerated video**: H.264 or H.265 via Rockchip MPP (`mpph264enc` /
+  `mpph265enc`) in a GStreamer pipeline, 60 fps by default, VBR / CBR / AVBR rate control.
+- **Zero-copy streaming**: encoded frames go from GStreamer into WebRTC RTP as
+  `bytes::Bytes` without a per-frame copy.
+- **Low-latency WebRTC** with Opus audio, Socket.IO
+  signaling, and a self-healing video pipeline that restarts with backoff.
+- **Adjustable quality**, codec preference, video sleep mode, and a JPEG screenshot
+  endpoint.
+- **EDID control** to present a chosen display identity to the target.
+
+### Input and USB
+- **USB HID gadget**: keyboard plus absolute and relative mouse, over a compact binary
+  HID-RPC protocol on reliable and unreliable WebRTC data channels.
+- **Keyboard layouts** (English US/UK, German, French, Spanish, Italian, Japanese),
+  lock-key LED feedback, Ctrl+Alt+Del, text typing, and saved **keyboard macros**.
+- **Mouse jiggler** to keep the target awake.
+- **Virtual media**: mount an ISO or disk image as a USB CD-ROM or disk, from device
+  storage, an HTTP URL, a browser upload over WebRTC, or the bundled
+  [netboot.xyz](https://netboot.xyz) image.
+
+### Power and peripherals
+- **ATX power control** (power / reset buttons, power and HDD LED state) through GPIO.
+- **DC power extension** with on / off and restore-on-boot policy.
+- **Wake-on-LAN** with a saved device list.
+- **Serial console** and a **web terminal** on the device.
+
+### Automation and integration
+- **JSON-RPC 2.0 API** with 130+ methods, the same set the web UI uses.
+- **MCP server** at `POST /mcp`: screenshots, typing, key combos, mouse, power and a
+  generic `rpc_call` tool, so Claude and other MCP clients can drive the target machine.
+- **API tokens** (`Authorization: Bearer rkvm_…`), stored only as SHA-256 hashes.
+- **MQTT with Home Assistant discovery**: ATX buttons, power and HDD LEDs, DC power
+  switch and voltage / current / power sensors.
+- **Prometheus metrics** at `/metrics` and an aggregated health report at
+  `/device/health`.
+- **OpenAPI document** at `/api-doc/openapi.json` with a Scalar UI at `/scalar-ui`.
+
+### Network and security
+- **HTTPS by default** with a self-signed certificate generated at startup (`rustls` +
+  `rcgen`), or a custom certificate.
+- **Local auth**: password (bcrypt) or no-password mode, a first-run setup wizard, and
+  rate-limited login with exponential backoff.
+- **mDNS** (`rustkvm.local`), static IP or DHCP, EasyTier status, and
+  optional cloud relay with OIDC.
+- **EasyTier** private networking for the web UI and WebRTC sessions. See the
+  [EasyTier setup guide](docs/easytier.md).
+- **Linux desktop control** using KMS capture and uinput, with a web UI selector for the desktop or HDMI
+  target, using the same hardware encoder and WebRTC connection. See
+  [Linux desktop setup](docs/linux-desktop.md).
+- **Failsafe mode**, entered after a video-pipeline crash or on demand, so the device
+  stays reachable for recovery.
+
+## Interface overview
+
+The web UI is a single-page app served by the device itself.
+
+| Area | What you get |
+| --- | --- |
+| **Video view** | The live target screen. Click to capture keyboard and mouse; switch between absolute and relative pointer. |
+| **Toolbar** | Fullscreen, Ctrl+Alt+Del, stream quality up and down, device audio, OCR copy of on-screen text (on the device NPU, Chinese and English; see docs/vision.md), serial terminal, reboot, settings. |
+| **Status indicators** | Caps / Num / Scroll Lock LEDs reported by the target. |
+| **Settings drawer** | Features (USB emulation, mass storage, jiggler), virtual media, USB devices, video codec and sleep, EDID, keyboard layout, network (DHCP / static), Wake-on-LAN, MQTT, display rotation and backlight, SSH key, password, log level, About. |
+| **Advanced settings** | ATX and DC power with restore policy, extension selection, keyboard macros, serial console, TLS (self-signed or custom), EasyTier status, cloud, OpenSSH access, factory reset. |
+
+First launch opens a **setup wizard** where you choose password or no-password mode.
+
+| | Light | Dark |
+| --- | --- | --- |
+| **Remote desktop** | <img src="docs/assets/demo/light-02-remote-desktop.webp" width="400" alt="Remote desktop, light"> | <img src="docs/assets/demo/dark-02-remote-desktop.webp" width="400" alt="Remote desktop, dark"> |
+| **Sidebar pinned** | <img src="docs/assets/demo/light-03-sidebar-pinned.webp" width="400" alt="Sidebar pinned, light"> | <img src="docs/assets/demo/dark-03-sidebar-pinned.webp" width="400" alt="Sidebar pinned, dark"> |
+| **Settings** | <img src="docs/assets/demo/light-04-settings-general.webp" width="400" alt="Settings, General page, light"> | <img src="docs/assets/demo/dark-04-settings-general.webp" width="400" alt="Settings, General page, dark"> |
+| **Focus mode** | <img src="docs/assets/demo/light-09-focus-mode.webp" width="400" alt="Focus mode, light"> | <img src="docs/assets/demo/dark-09-focus-mode.webp" width="400" alt="Focus mode, dark"> |
+| **Connect** | <img src="docs/assets/demo/light-01-connect.webp" width="400" alt="Connect card"> | |
+
+<img src="docs/assets/demo/rustkvm-ui-tour.gif" alt="Pinning the sidebar, opening Settings and switching to the dark theme" width="800">
+
+Click any image for full size. How these were captured and their sources: [docs/assets/demo/README.md](docs/assets/demo/README.md).
+
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph Target["Target computer"]
+        HDMI[HDMI out]
+        USB[USB port]
+        ATX[ATX header]
+    end
+
+    subgraph Device["RK3588 running rustkvm_app"]
+        CAP["HDMI-RX capture<br/>/dev/video0"] --> MPP["GStreamer + MPP<br/>H.264 / H.265"]
+        MPP --> RTC["WebRTC<br/>video, audio, data channels"]
+        RTC --> RPC["JSON-RPC registry<br/>130+ methods"]
+        RTC --> HID["HID-RPC"]
+        HID --> GADGET["USB gadget<br/>HID + mass storage"]
+        RPC --> GPIO["ATX / DC power<br/>GPIO, sysfs"]
+        WEB["Salvo HTTPS<br/>REST, Socket.IO, /mcp, /metrics"] --> RPC
+        MQTT["MQTT + Home Assistant"] --> RPC
+    end
+
+    HDMI --> CAP
+    GADGET --> USB
+    GPIO --> ATX
+
+    Browser["Browser<br/>Leptos / WASM UI"] <--> RTC
+    Browser <--> WEB
+    Agent["AI agent<br/>MCP client"] --> WEB
+```
+
+All transports funnel into one transport-agnostic JSON-RPC registry, so a method added
+once is available to the UI, HTTP, MQTT and MCP.
+
+### Repository layout
 
 ```text
-app/                 Rust 后端
-crates/rkvm-web/     Leptos / WebAssembly 前端
-crates/rkvm-proto/   共享协议
-crates/rkvm-vision/  本地 OCR
-crates/rkvm-net/     网络功能
-crates/rkvm-core/    基础功能
-scripts/radxa/      Radxa systemd 服务及启动脚本
-docs/               构建、部署、API 和功能说明
+rustkvm/
+├── app/                  # device binary `rustkvm_app` (web server, video, USB, RPC, MCP, MQTT)
+├── crates/
+│   ├── rkvm-core/        # startup wall-clock sync, shared error types
+│   ├── rkvm-net/         # mDNS, Wake-on-LAN, local-IP discovery
+│   ├── rkvm-proto/       # protocol types shared with the frontend (HID-RPC, JSON-RPC, keymaps)
+│   └── rkvm-web/         # Leptos 0.8 CSR frontend, built with Trunk (not a workspace member)
+├── assets/images/        # built-in virtual-media images
+├── ci/                   # Docker images: cross toolchain, devkit, firmware builder
+├── os/rk3588/            # firmware layer: pinned SDK manifest, patches, rootfs overlay
+├── scripts/              # devkit.sh, build-app.sh, build-firmware.sh
+├── rust/                 # rust-lang/rust submodule for the self-built stage2 toolchain
+└── dev_deploy.sh         # build and deploy to a device over SSH
 ```
 
-正式测试位于 `app/tests/` 和各 crate 的 `tests/`。设备配置、密码、密钥、OCR 模型、可执行文件和测试产物不放入 Git。
+[`AGENTS.md`](AGENTS.md) holds the full module tree, conventions and gotchas.
 
-## 构建
+## Hardware
 
-在 x86_64 Linux / WSL2 上交叉编译 ARM64 设备程序，先构建前端，再构建后端。准备好 Docker 后：
+| Component | Requirement |
+| --- | --- |
+| SoC | Rockchip **RK3588** (aarch64), with Rockchip MPP and the `gstreamer-rockchip` plugins |
+| Video in | HDMI-RX exposed as a V4L2 device (`/dev/video0` by default) |
+| USB | OTG / device-mode port for the USB HID and mass-storage gadget |
+| Power control | Optional ATX and DC extension boards wired to GPIO |
+| OS | Buildroot-based Linux image for RK3588 (see [Building from source](#building-from-source)) |
+
+## How it compares
+
+RustKVM sits next to two well-known open-source IP-KVMs and borrows ideas from both.
+
+| | **RustKVM** | [JetKVM](https://github.com/jetkvm/kvm) | [PiKVM](https://github.com/pikvm/pikvm) |
+| --- | --- | --- | --- |
+| Hardware | Any RK3588 board with HDMI-RX | JetKVM device | Raspberry Pi + capture board |
+| Device software | Rust | Go | Python |
+| Web UI | Rust / WebAssembly (Leptos) | React | JavaScript |
+| License | GPL-2.0-only | GPL-2.0 | GPL-3.0 |
+
+What RustKVM focuses on:
+
+- **RK3588 headroom**: an 8-core SoC with a hardware H.264 / H.265 encoder, so video
+  encoding stays off the CPU.
+- **One language end to end**: backend, frontend and the shared protocol crate are all
+  Rust, and the tree carries no hand-written C (EDID ioctls go through `rustix`).
+- **Agent-ready API**: every action is a JSON-RPC method, exposed over HTTP, MQTT and a
+  built-in MCP endpoint with API-token auth.
+
+## Quick start
+
+The full walkthrough, including flashing and wiring, is in
+[docs/getting-started.md](docs/getting-started.md).
+
+1. **Flash** a firmware image to a microSD card ([docs/quickstart.md](docs/quickstart.md)),
+   from a release or built yourself (next section). It already runs RustKVM.
+2. **Open** `https://<device_ip>/` (or `https://rustkvm.local/`) and accept the
+   self-signed certificate.
+3. **Finish the setup wizard**, then click the video view to take control.
+4. **Deploy your own build** (optional): save your public key and enable SSH under
+   Settings → Access & security → SSH access, then
+
+   ```bash
+   ./dev_deploy.sh -r <device_ip>   # builds in the devkit unless you have stage2
+   ```
+
+Useful runtime flags (all also settable via `RUSTKVM_*` environment variables, see
+`rustkvm_app --help`):
 
 ```bash
-git clone https://github.com/Kaxtrel/rustkvm.git
-cd rustkvm
-scripts/devkit.sh run scripts/build-app.sh
+rustkvm_app --video-encoder h265 --video-bitrate 20000000 --video-fps 60 \
+            --mdns-hostname rustkvm --log-level info
 ```
 
-产物在 `out/app/`。完整工具链、直接构建和固件构建说明见 [构建文档](docs/building.md)。容器构建仍使用固定版本的公共基础镜像，也可以通过环境变量指定自建镜像。
+## Building from source
 
-## Radxa 部署与管理
+RustKVM has two build products: the **WASM frontend** (any host, stable Rust) and the
+**device binary** (cross-compiled for `aarch64-unknown-linux-gnu`). The frontend is
+embedded into the binary at compile time, so build it first.
 
-板子上的推荐布局：
-
-```text
-/root/Work/rustkvm/
-├── app/、crates/、scripts/…   # 源码
-├── build/rustkvm_app         # 正在使用的 ARM64 程序
-└── runtime/                 # 配置、OCR 模型、EDID 和运行脚本
-
-/userdata/easytier/           # 独立 EasyTier 程序和配置
-```
-
-`/userdata/rustkvm` 兼容链接指向 `runtime/`。运行文件和源码分开，`build/`、`runtime/` 均被 Git 忽略。
+**Quickest path, any Linux host with Docker:**
 
 ```bash
-rustkvm status
-rustkvm start
-rustkvm stop
-rustkvm restart
-rustkvm enable
-rustkvm disable
+scripts/devkit.sh run scripts/build-app.sh   # → out/app/rustkvm_app-aarch64-unknown-linux-gnu
+scripts/devkit.sh firmware                   # → out/firmware/ SD and eMMC images
 ```
 
-EasyTier 单独使用 `systemctl status easytier`、`systemctl restart easytier` 管理。部署路径、USB 模块加载及无头显示服务见 [Radxa 运行布局](docs/radxa-runtime-layout.md)。
+Only Docker and git are needed; the images are public and pulled without a login.
+Pinned versions, disk space, caches, proxies and the firmware build are covered in
+[`docs/building.md`](docs/building.md); renaming and rebranding your build in
+[`docs/customizing.md`](docs/customizing.md). The manual setup below is what the
+containers automate, and you only need it to work without Docker.
 
-## 文档
+### 1. Frontend (any host)
 
-- [Linux 桌面](docs/linux-desktop.md)
-- [EasyTier 组网](docs/easytier.md)
-- [OCR 模型与接口](docs/vision.md)
-- [API](docs/api.md)
-- [测试](docs/testing.md)
-- [安全说明](SECURITY.md)
+```bash
+rustup target add wasm32-unknown-unknown
+cargo install trunk
+cd crates/rkvm-web
+trunk build --release      # output: crates/rkvm-web/dist/
+# trunk serve              # dev server on :9000
+```
 
-## 许可证
+### 2. Host build (x86_64, for development and tests)
 
-GPL-2.0-only，见 [LICENSE](LICENSE)。代码来源与第三方许可说明见 [NOTICE](NOTICE)。
+The workspace compiles and tests on an x86_64 Linux host, which is what CI does. It does
+not stream video there (no MPP), but it is the fastest loop for backend work.
+
+```bash
+sudo apt install libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev
+mkdir -p crates/rkvm-web/dist && touch crates/rkvm-web/dist/index.html   # or a real Trunk build
+cargo +nightly clippy --workspace --release --all-targets -- -D warnings
+cargo +nightly test --workspace
+```
+
+### 3. Device build (aarch64 / RK3588)
+
+Without Docker, the binary needs the Buildroot RK3588 host toolchain and a nightly Rust
+with `rust-src` (`-Z build-std`). The reference workbench uses a self-built `stage2`
+toolchain, which `rust-toolchain.toml` names; with the pinned nightly instead, set
+`RUSTUP_TOOLCHAIN=nightly-2026-06-14` (this is what the devkit does).
+
+<details>
+<summary><b>Step-by-step cross-compilation setup</b></summary>
+
+```mermaid
+graph LR
+    A[Buildroot SDK] --> B[RK3588 host toolchain<br/>/opt/rk3588-buildkit]
+    B --> C[Rust stage2 toolchain<br/>rust/ submodule]
+    C --> D[rustkvm_app<br/>aarch64]
+```
+
+**Prerequisites** (Ubuntu 24.04, WSL2 works):
+
+```bash
+sudo apt update
+sudo apt install pkg-config gcc-arm-linux-gnueabihf clang llvm-dev libclang-dev unzip \
+  build-essential zstd device-tree-compiler gperf libnl-3-dev libdbus-1-dev \
+  libelf-dev libmpc-dev dwarves bc openssl flex bison libssl-dev python3 \
+  python-is-python3 texinfo kmod cmake
+```
+
+**Buildroot host toolchain.** Build the firmware once (`scripts/build-firmware.sh`, on a
+Linux filesystem; a Windows drive breaks the SDK's symlinks) and copy its host dir:
+
+```bash
+sudo mkdir -p /opt/rk3588-buildkit
+sudo cp -r ~/rustkvm-sdk/rk3588/buildroot/output/rockchip_rk3588/host/* /opt/rk3588-buildkit/
+```
+
+Or copy it out of the published image:
+
+```bash
+docker create --name bk ghcr.io/rust-kvm/rk3588-buildkit:20250527
+sudo docker cp bk:/opt/rk3588-buildkit /opt/ && docker rm bk
+```
+
+**Rust stage2 toolchain** (optional; skip it to use the pinned nightly). In the `rust/` submodule, create `bootstrap.toml`:
+
+```toml
+[build]
+target = ["x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu"]
+
+[target.aarch64-unknown-linux-gnu]
+cc = "/opt/rk3588-buildkit/bin/aarch64-buildroot-linux-gnu-gcc"
+```
+
+then build and link it:
+
+```bash
+git submodule update --init rust
+cd rust
+./x build --stage 2
+rustup toolchain link stage2 build/x86_64-unknown-linux-gnu/stage2
+```
+
+</details>
+
+**Build the binary** (the `panic_abort` std variant is required because the release
+profile sets `panic = "abort"`):
+
+```bash
+cargo +stage2 build -Z build-std=std,panic_abort \
+  --target aarch64-unknown-linux-gnu -p rustkvm --bin rustkvm_app --release
+# → target/aarch64-unknown-linux-gnu/release/rustkvm_app
+# without stage2: rustup toolchain install nightly-2026-06-14 --component rust-src \
+#   --target aarch64-unknown-linux-gnu, then replace +stage2 with +nightly-2026-06-14
+```
+
+## API overview
+
+Every endpoint below except the public ones requires a session cookie or an
+`Authorization: Bearer <api token>` header. Full details are in
+[`docs/api.md`](docs/api.md).
+
+| Interface | Endpoint | Purpose |
+| --- | --- | --- |
+| Web UI | `GET /` | Single-page app (embedded) |
+| JSON-RPC over HTTP | `POST /device/rpc` | Call any of the 130+ RPC methods |
+| MCP | `POST /mcp` | Model Context Protocol (Streamable HTTP, JSON responses) |
+| WebRTC | `POST /webrtc/session`, Socket.IO `/` | Video, audio, and the `rpc` / `hidrpc` data channels |
+| Screenshot | `GET /device/screenshot` | Current screen as JPEG |
+| Health | `GET /device/health` | `ok` / `degraded` plus issues |
+| Metrics | `GET /metrics` | Prometheus (public) |
+| OpenAPI | `GET /api-doc/openapi.json`, `/scalar-ui` | HTTP API schema |
+
+```bash
+# Create an API token once (from a logged-in session), then call any method with it.
+curl -k https://rustkvm.local/device/rpc \
+  -H "Authorization: Bearer $RUSTKVM_TOKEN" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"getHealth"}'
+```
+
+Connect an MCP client such as Claude Code:
+
+```bash
+claude mcp add --transport http rustkvm https://rustkvm.local/mcp \
+  --header "Authorization: Bearer $RUSTKVM_TOKEN"
+```
+
+## Documentation
+
+- [`docs/quickstart.md`](docs/quickstart.md): flash a release image and log in
+- [`docs/getting-started.md`](docs/getting-started.md): flash, deploy, wire up and log in on an RK3588 board
+- [`docs/building.md`](docs/building.md): Docker devkit, application and firmware builds
+- [`docs/customizing.md`](docs/customizing.md): your own hostname, name, USB IDs and firmware version
+- [`docs/api.md`](docs/api.md): HTTP, JSON-RPC, MCP, HID-RPC and metrics reference
+- [`AGENTS.md`](AGENTS.md): architecture, module tree, coding conventions and gotchas
+- [`CONTRIBUTING.md`](CONTRIBUTING.md): development workflow and quality gates
+- [`SECURITY.md`](SECURITY.md): how to report a vulnerability
+- [`CHANGELOG.md`](CHANGELOG.md): release history
+
+## Contributing
+
+Issues and pull requests are welcome. Read [`CONTRIBUTING.md`](CONTRIBUTING.md) first:
+the project enforces `rustfmt`, `clippy -D warnings` with no `#[allow]` suppressions,
+`cargo deny`, and integration tests on every PR.
+
+## License
+
+RustKVM is licensed under the [GNU General Public License v2.0 only](LICENSE)
+(`GPL-2.0-only`).
