@@ -157,7 +157,7 @@ jobs:
       - name: Stub frontend dist
         run: mkdir -p crates/rkvm-web/dist && touch crates/rkvm-web/dist/index.html
       - name: cargo test
-        run: cargo test --workspace --locked
+        run: cargo test --workspace --locked --no-fail-fast
 
   # ---------------------------------------------------------------------------
   # actionlint — a broken workflow only fails when it runs (release, buildkit,

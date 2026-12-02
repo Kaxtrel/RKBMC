@@ -143,7 +143,7 @@ fn start_macro(
     is_paste: bool,
     steps: Vec<KeyboardMacroStep>,
     from_channel: bool,
-) -> tokio::sync::oneshot::Receiver<()> {
+) -> tokio::sync::oneshot::Receiver<anyhow::Result<()>> {
     let epochs = (CANCEL_ALL_EPOCH.load(Ordering::SeqCst), CHANNEL_EPOCH.load(Ordering::SeqCst));
     let cancelled = move || {
         CANCEL_ALL_EPOCH.load(Ordering::SeqCst) != epochs.0
@@ -166,13 +166,11 @@ fn start_macro(
 
         let begin = new_keyboard_macro_state_message(true, is_paste).marshal();
         send_reliable(begin).await;
-        let completed = run_macro(token, steps).await;
+        let result = run_macro(token, steps).await;
         let end = new_keyboard_macro_state_message(false, is_paste).marshal();
         send_reliable(end).await;
         DISPATCHER.lock().running_macro = None;
-        if completed {
-            let _ = done_tx.send(());
-        }
+        let _ = done_tx.send(result);
     });
 
     done_rx
@@ -182,32 +180,32 @@ pub async fn play_macro(is_paste: bool, steps: Vec<KeyboardMacroStep>) -> anyhow
     target()?;
     start_macro(is_paste, steps, false)
         .await
-        .map_err(|_| anyhow::anyhow!("keyboard macro was cancelled or failed"))
+        .map_err(|_| anyhow::anyhow!("keyboard macro was cancelled or failed"))?
 }
 
-async fn run_macro(cancel: CancellationToken, steps: Vec<KeyboardMacroStep>) -> bool {
-    let Ok(hid) = target() else { return false };
+async fn run_macro(cancel: CancellationToken, steps: Vec<KeyboardMacroStep>) -> anyhow::Result<()> {
+    let hid = target()?;
 
     for step in steps {
         if cancel.is_cancelled() {
             let _ = hid.keyboard_report(0, &[]);
-            return false;
+            anyhow::bail!("keyboard macro was cancelled");
         }
         if let Err(e) = hid.keyboard_report(step.modifier, &step.keys) {
             let _ = hid.keyboard_report(0, &[]);
             warn!("hidrpc macro step keyboard_report: {e}");
-            return false;
+            return Err(e);
         }
         let delay = tokio::time::Duration::from_millis(step.delay as u64);
         tokio::select! {
             _ = tokio::time::sleep(delay) => {}
             _ = cancel.cancelled() => {
                 let _ = hid.keyboard_report(0, &[0u8; HID_KEY_BUFFER_SIZE]);
-                return false;
+                anyhow::bail!("keyboard macro was cancelled");
             }
         }
     }
-    true
+    Ok(())
 }
 
 pub async fn cancel_running_macro() {
