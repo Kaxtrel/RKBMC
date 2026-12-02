@@ -1,0 +1,12 @@
+RustKVM is maintained in this repository by Kaxtrel.
+
+This distribution contains code derived from:
+  https://github.com/Rust-KVM/rustkvm
+and retains interfaces originating from:
+  https://github.com/jetkvm/kvm
+
+The project is distributed under GPL-2.0-only; see LICENSE.
+Existing copyright and license notices in source files must be retained.
+Third-party dependencies, SDK components, compiler sources, images and model
+assets remain subject to their respective licenses and notices. A new repository
+or new commit history does not change ownership of previously authored code.

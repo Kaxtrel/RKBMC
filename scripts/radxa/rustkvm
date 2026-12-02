@@ -1,0 +1,74 @@
+#!/bin/sh
+set -u
+
+SERVICE=rustkvm-app.service
+green='\033[32m'
+yellow='\033[33m'
+red='\033[31m'
+gray='\033[90m'
+reset='\033[0m'
+if [ ! -t 1 ] || [ -n "${NO_COLOR:-}" ]; then
+    green=''; yellow=''; red=''; gray=''; reset=''
+fi
+
+usage() {
+    printf '用法: rustkvm <命令>\n'
+    printf '  status   查看状态\n'
+    printf '  start    启动服务\n'
+    printf '  stop     停止服务\n'
+    printf '  restart  重启服务\n'
+    printf '  enable   开启自启动\n'
+    printf '  disable  关闭自启动\n'
+}
+
+show_status() {
+    active=$(systemctl is-active "$SERVICE" 2>/dev/null || true)
+    enabled=$(systemctl is-enabled "$SERVICE" 2>/dev/null || true)
+    case "$active" in
+        active) printf '%b●%b RustKVM  %b运行中%b\n' "$green" "$reset" "$green" "$reset" ;;
+        activating|deactivating) printf '%b◐%b RustKVM  %b%s%b\n' "$yellow" "$reset" "$yellow" "$active" "$reset" ;;
+        failed) printf '%b✖%b RustKVM  %b启动失败%b\n' "$red" "$reset" "$red" "$reset" ;;
+        *) printf '%b○%b RustKVM  %b已停止%b\n' "$gray" "$reset" "$gray" "$reset" ;;
+    esac
+    case "$enabled" in
+        enabled|enabled-runtime) printf '  开机启动: %b✓ 已启用%b\n' "$green" "$reset" ;;
+        *) printf '  开机启动: %b– 未启用%b\n' "$gray" "$reset" ;;
+    esac
+}
+
+if [ "$#" -gt 1 ]; then
+    usage >&2
+    exit 2
+fi
+action=${1:-}
+case "$action" in
+    '') show_status; printf '\n'; usage ;;
+    status) show_status ;;
+    help|-h|--help) usage ;;
+    start|stop|restart|enable|disable)
+        if ! systemctl "$action" "$SERVICE"; then
+            printf '✖ RustKVM 操作失败: %s\n' "$action" >&2
+            exit 1
+        fi
+        case "$action" in
+            start|restart)
+                if ! systemctl is-active --quiet "$SERVICE"; then
+                    systemctl status "$SERVICE" --no-pager -l >&2
+                    exit 1
+                fi
+                ;;
+        esac
+        case "$action" in
+            start) printf '✓ RustKVM 服务已启动\n' ;;
+            stop) printf '✓ RustKVM 服务已停止\n' ;;
+            restart) printf '✓ RustKVM 服务已重启\n' ;;
+            enable) printf '✓ RustKVM 已开启自启动\n' ;;
+            disable) printf '✓ RustKVM 已关闭自启动\n' ;;
+        esac
+        ;;
+    *)
+        printf 'rustkvm: 未知命令: %s\n\n' "$action" >&2
+        usage >&2
+        exit 2
+        ;;
+esac

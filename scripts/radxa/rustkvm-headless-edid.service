@@ -1,0 +1,15 @@
+[Unit]
+Description=Apply the headless Radxa display EDID
+Wants=sys-kernel-debug.mount
+After=sys-kernel-debug.mount
+Before=display-manager.service rustkvm-app.service
+StopWhenUnneeded=yes
+
+[Service]
+Type=oneshot
+ExecStart=/root/Work/rustkvm/runtime/scripts/apply-headless-edid.sh
+ExecStop=/root/Work/rustkvm/runtime/scripts/apply-headless-edid.sh stop
+RemainAfterExit=yes
+
+[Install]
+WantedBy=rustkvm-app.service
