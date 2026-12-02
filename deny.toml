@@ -50,6 +50,10 @@ ignore = [
     # salvo-oapi 1.0.1 and id_token_verifier (via duration-str) depend on it, so
     # dropping it from our own crates would not remove it from the tree.
     { id = "RUSTSEC-2026-0543", reason = "unmaintained only; also required by salvo-oapi and duration-str" },
+    # curve25519-dalek is used only by webrtc-dtls via x25519-dalek. The advisory
+    # explicitly excludes x-only multiplication; the ARM64 device also has no AVX-512.
+    # https://rustsec.org/advisories/RUSTSEC-2026-0620.html
+    { id = "RUSTSEC-2026-0620", reason = "x25519-dalek x-only multiplication is explicitly unaffected" },
 ]
 
 [licenses]
