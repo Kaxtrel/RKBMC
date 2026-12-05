@@ -1,0 +1,21 @@
+[Unit]
+Description=RKBMC web and WebRTC service (HDMI target or Linux desktop)
+After=network-online.target easytier.service display-manager.service
+Wants=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+WorkingDirectory=/root/Work/rkbmc
+EnvironmentFile=/root/Work/rkbmc/runtime/rkbmc.env
+ExecStartPre=/sbin/modprobe libcomposite
+ExecStartPre=/sbin/modprobe usb_f_hid
+ExecStartPre=/root/Work/rkbmc/runtime/scripts/wait-for-address.sh
+ExecStartPre=/root/Work/rkbmc/runtime/scripts/wait-linux-desktop.sh
+ExecStartPre=-/root/Work/rkbmc/runtime/scripts/apply-hdmi-in-edid.sh
+ExecStart=/root/Work/rkbmc/build/rkbmc_app --control-mode desktop --easytier-ip 10.89.57.1 --https-addr 10.89.57.1:8443 --http-addr 127.0.0.1:8000 --mdns-hostname rock-5t --mdns-disable --cloud-disable
+TimeoutStartSec=150
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

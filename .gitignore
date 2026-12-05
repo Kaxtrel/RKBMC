@@ -1,0 +1,14 @@
+/target
+/out
+/build
+/runtime
+/validation
+/backups
+/config.toml
+.env
+.env.*
+*.env
+*.pem
+*.key
+*.log
+*.before
