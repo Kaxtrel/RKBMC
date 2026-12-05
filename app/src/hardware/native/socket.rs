@@ -260,10 +260,10 @@ fn read_loop(conn: OwnedFd, shared: Arc<Mutex<CtrlShared>>, rt: Option<TokioHand
 static CTRL: OnceCell<CtrlSocket> = OnceCell::new();
 
 pub fn init_ctrl_socket() -> Result<()> {
-    CTRL.get_or_init(CtrlSocket::new).start_server("/var/run/rustkvm_ctrl.sock", true)
+    CTRL.get_or_init(CtrlSocket::new).start_server("/var/run/rkbmc_ctrl.sock", true)
 }
 
-/// Whether a native control client is attached to the ctrl socket. RustKVM
+/// Whether a native control client is attached to the ctrl socket. RKBMC
 /// boards run video in-process, so this is normally false.
 pub fn ctrl_client_connected() -> bool {
     CTRL.get().is_some_and(CtrlSocket::is_connected)

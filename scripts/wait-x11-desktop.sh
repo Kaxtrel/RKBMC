@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-display=${RUSTKVM_DESKTOP_DISPLAY:-:0}
+display=${RKBMC_DESKTOP_DISPLAY:-:0}
 for attempt in {1..90}; do
     if xdpyinfo -display "$display" >/dev/null 2>&1; then
-        connector=${RUSTKVM_HEADLESS_CONNECTOR:-}
+        connector=${RKBMC_HEADLESS_CONNECTOR:-}
         if [[ -n "$connector" ]]; then
             connected=false
             for status in /sys/class/drm/card*-HDMI-A-*/status /sys/class/drm/card*-DP-*/status; do

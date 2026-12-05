@@ -25,7 +25,7 @@ pub fn install_log_reload_handle(handle: ReloadHandle) {
 /// "conn is closed"), so only their errors are kept.
 pub fn default_filter_directive(level: &str) -> String {
     format!(
-        "rustkvm={level},rkvm_core={level},rkvm_net={level},rkvm_vision={level},\
+        "rkbmc={level},rkbmc_core={level},rkbmc_net={level},rkbmc_vision={level},\
          webrtc_ice=error,webrtc_sctp=error,webrtc::peer_connection=error,info"
     )
 }

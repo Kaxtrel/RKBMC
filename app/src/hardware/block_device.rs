@@ -159,7 +159,7 @@ mod linux {
         use nbd::server;
 
         let device = server::handshake(&mut *conn, |export_name| {
-            if !(export_name.is_empty() || export_name == "rustkvm") {
+            if !(export_name.is_empty() || export_name == "rkbmc") {
                 return Err(std::io::Error::other("unknown export"));
             }
             let res: Result<nbd::Export<_>> = (|| -> Result<_> {

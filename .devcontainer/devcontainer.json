@@ -1,9 +1,9 @@
 {
-  // RustKVM devkit: frontend + aarch64 device build, no host toolchains needed.
+  // RKBMC devkit: frontend + aarch64 device build, no host toolchains needed.
   // The image is built locally on first open (scripts/devkit.sh image); set
-  // RUSTKVM_DEVKIT_IMAGE to use a registry copy instead.
-  "name": "RustKVM devkit",
-  "image": "${localEnv:RUSTKVM_DEVKIT_IMAGE:ghcr.io/rust-kvm/rustkvm-devkit:nightly-2026-06-14}",
+  // RKBMC_DEVKIT_IMAGE to use a registry copy instead.
+  "name": "RKBMC devkit",
+  "image": "${localEnv:RKBMC_DEVKIT_IMAGE:ghcr.io/rkbmc/rkbmc-devkit:nightly-2026-06-14}",
   "initializeCommand": "scripts/devkit.sh image --if-missing",
   "runArgs": ["--network=host"],
   "remoteUser": "ubuntu",

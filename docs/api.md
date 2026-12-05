@@ -1,6 +1,6 @@
-# RustKVM API reference
+# RKBMC API reference
 
-RustKVM exposes one set of device operations, a JSON-RPC 2.0 method registry, over
+RKBMC exposes one set of device operations, a JSON-RPC 2.0 method registry, over
 several transports: WebRTC data channels (used by the web UI), plain HTTP, MQTT and the
 Model Context Protocol. This page covers how to reach each one.
 
@@ -27,19 +27,19 @@ Failed logins are rate-limited with exponential backoff.
 
 ### API tokens
 
-API tokens are meant for scripts and AI agents. A token looks like `rkvm_<64 hex>`, is
+API tokens are meant for scripts and AI agents. A token looks like `rkbmc_<64 hex>`, is
 shown once when created, and only its SHA-256 hash is stored in the config.
 
 | RPC method | Effect |
 | --- | --- |
-| `createApiToken` | Create (or replace) the token; returns `{ "token": "rkvm_…" }` once |
+| `createApiToken` | Create (or replace) the token; returns `{ "token": "rkbmc_…" }` once |
 | `getApiTokenState` | `{ "enabled": bool, "createdAt": string \| null }` |
 | `revokeApiToken` | Delete the token |
 
 Create one from a logged-in browser session (or in `noPassword` mode):
 
 ```bash
-curl -k https://rustkvm.local/device/rpc -b "authToken=<cookie>" \
+curl -k https://rkbmc.local/device/rpc -b "authToken=<cookie>" \
   -d '{"jsonrpc":"2.0","id":1,"method":"createApiToken"}'
 ```
 
@@ -89,8 +89,8 @@ The registry holds 130+ methods. The authoritative list is
 tool returns it from a running device.
 
 ```bash
-curl -k https://rustkvm.local/device/rpc \
-  -H "Authorization: Bearer $RUSTKVM_TOKEN" \
+curl -k https://rkbmc.local/device/rpc \
+  -H "Authorization: Bearer $RKBMC_TOKEN" \
   -d '{"jsonrpc":"2.0","id":1,"method":"typeText","params":{"text":"hello\n"}}'
 ```
 
@@ -133,7 +133,7 @@ Over the WebRTC `rpc` data channel the device also pushes JSON-RPC notifications
 `videoInputState`. `videoInputState` carries `{ ready, error?, width, height, fps }`;
 `error` is `"no signal"` while the HDMI receiver detects no signal (the host is off,
 asleep or sending its picture elsewhere), and the state returns to `ready` once frames
-flow again. Event names and that value are constants in `rkvm-proto::jsonrpc`.
+flow again. Event names and that value are constants in `rkbmc-proto::jsonrpc`.
 
 ### Health report
 
@@ -161,8 +161,8 @@ flow again. Event names and that value are constants in `rkvm-proto::jsonrpc`.
 of the API, so give the client an API token.
 
 ```bash
-claude mcp add --transport http rustkvm https://rustkvm.local/mcp \
-  --header "Authorization: Bearer $RUSTKVM_TOKEN"
+claude mcp add --transport http rkbmc https://rkbmc.local/mcp \
+  --header "Authorization: Bearer $RKBMC_TOKEN"
 ```
 
 | Tool | Description |
@@ -202,7 +202,7 @@ signaling) and uses these data channels:
 
 ### HID-RPC framing
 
-HID-RPC is defined in [`crates/rkvm-proto/src/hidrpc.rs`](../crates/rkvm-proto/src/hidrpc.rs)
+HID-RPC is defined in [`crates/rkbmc-proto/src/hidrpc.rs`](../crates/rkbmc-proto/src/hidrpc.rs)
 (protocol version `0x01`). Each message starts with a one-byte type:
 
 | Type | Byte | Direction |
@@ -223,7 +223,7 @@ HID-RPC is defined in [`crates/rkvm-proto/src/hidrpc.rs`](../crates/rkvm-proto/s
 ## MQTT and Home Assistant
 
 Configure the broker with `setMqttSettings` (or in Settings → MQTT). With discovery
-enabled the device announces itself under `homeassistant/…/rustkvm_<device id>/…`:
+enabled the device announces itself under `homeassistant/…/rkbmc_<device id>/…`:
 
 - buttons: ATX power short, ATX power long, ATX reset
 - binary sensors: power LED, HDD LED, DC power
@@ -236,9 +236,9 @@ enabled the device announces itself under `homeassistant/…/rustkvm_<device id>
 
 | Metric | Type |
 | --- | --- |
-| `rustkvm_app_info` | gauge with build labels |
-| `rustkvm_video_frames_total` | counter (encoded frames; encoding pauses while no session is watching) |
-| `rustkvm_audio_frames_total` | counter |
-| `rustkvm_video_pipeline_restarts_total` | counter |
-| `rustkvm_rpc_calls_total{method}` | counter |
-| `rustkvm_rpc_latency_seconds` | histogram |
+| `rkbmc_app_info` | gauge with build labels |
+| `rkbmc_video_frames_total` | counter (encoded frames; encoding pauses while no session is watching) |
+| `rkbmc_audio_frames_total` | counter |
+| `rkbmc_video_pipeline_restarts_total` | counter |
+| `rkbmc_rpc_calls_total{method}` | counter |
+| `rkbmc_rpc_latency_seconds` | histogram |

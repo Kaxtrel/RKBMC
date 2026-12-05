@@ -3482,7 +3482,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "rkvm-core"
+name = "rkbmc-core"
 version = "0.1.0"
 dependencies = [
  "chrono",
@@ -3495,7 +3495,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "rkvm-net"
+name = "rkbmc-net"
 version = "0.1.0"
 dependencies = [
  "if-addrs",
@@ -3510,7 +3510,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "rkvm-proto"
+name = "rkbmc-proto"
 version = "0.1.0"
 dependencies = [
  "anyhow",
@@ -3519,14 +3519,14 @@ dependencies = [
 ]
 
 [[package]]
-name = "rkvm-vision"
+name = "rkbmc-vision"
 version = "0.1.0"
 dependencies = [
  "anyhow",
  "image",
  "libloading",
  "rknpu2-sys",
- "rkvm-proto",
+ "rkbmc-proto",
  "serde",
  "serde_json",
  "tracing",
@@ -3712,7 +3712,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "rustkvm"
+name = "rkbmc"
 version = "0.1.0"
 dependencies = [
  "anyhow",
@@ -3745,10 +3745,10 @@ dependencies = [
  "rcgen 0.14.10",
  "regex",
  "reqwest 0.12.28",
- "rkvm-core",
- "rkvm-net",
- "rkvm-proto",
- "rkvm-vision",
+ "rkbmc-core",
+ "rkbmc-net",
+ "rkbmc-proto",
+ "rkbmc-vision",
  "rumqttc",
  "rust-embed",
  "rustix 1.1.6",

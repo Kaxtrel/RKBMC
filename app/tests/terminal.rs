@@ -1,4 +1,4 @@
-use rustkvm::terminal::parse_resize;
+use rkbmc::terminal::parse_resize;
 
 #[test]
 fn json_object_is_a_resize() {

@@ -27,8 +27,8 @@ impl Default for GadgetConfig {
             vendor_id: "0x1d6b".to_string(),
             product_id: "0x0104".to_string(),
             serial_number: String::new(),
-            manufacturer: "RustKVM".to_string(),
-            product: "RustKVM USB Emulation Device".to_string(),
+            manufacturer: "RKBMC".to_string(),
+            product: "RKBMC USB Emulation Device".to_string(),
             strict_mode: false,
         }
     }
@@ -182,8 +182,8 @@ impl UsbGadget {
                 path: vec!["strings".to_string(), "0x409".to_string()],
                 attrs: HashMap::from([
                     ("serialnumber".to_string(), String::new()),
-                    ("manufacturer".to_string(), "RustKVM".to_string()),
-                    ("product".to_string(), "RustKVM USB Emulation Device".to_string()),
+                    ("manufacturer".to_string(), "RKBMC".to_string()),
+                    ("product".to_string(), "RKBMC USB Emulation Device".to_string()),
                 ]),
                 config_attrs: HashMap::from([(
                     "configuration".to_string(),
@@ -286,7 +286,7 @@ impl UsbGadget {
                     ("ro".to_string(), "1".to_string()),
                     ("removable".to_string(), "1".to_string()),
                     ("file".to_string(), "\n".to_string()),
-                    ("inquiry_string".to_string(), "RustKVM  Virtual Media".to_string()),
+                    ("inquiry_string".to_string(), "RKBMC  Virtual Media".to_string()),
                 ]),
                 config_attrs: HashMap::new(),
                 config_path: None,

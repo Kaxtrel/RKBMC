@@ -1,5 +1,5 @@
-use rustkvm::pipeline::H264Profile;
-use rustkvm::webrtc::negotiated_h264_profile;
+use rkbmc::pipeline::H264Profile;
+use rkbmc::webrtc::negotiated_h264_profile;
 use webrtc::rtp_transceiver::rtp_codec::{RTCRtpCodecCapability, RTCRtpCodecParameters};
 
 fn codec(mime_type: &str, fmtp: &str) -> RTCRtpCodecParameters {

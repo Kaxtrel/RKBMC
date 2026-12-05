@@ -1,6 +1,6 @@
 # Development
 
-Use issues and pull requests in https://github.com/Kaxtrel/rustkvm against `main`.
+Use issues and pull requests in https://github.com/Kaxtrel/rkbmc against `main`.
 Include the problem, intended behavior and validation. Follow [AGENTS.md](AGENTS.md)
 for code conventions and [docs/testing.md](docs/testing.md) for checks.
 

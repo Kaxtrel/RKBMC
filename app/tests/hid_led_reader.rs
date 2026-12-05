@@ -3,7 +3,7 @@ use std::io::Write;
 use std::os::unix::ffi::OsStrExt;
 use std::time::Duration;
 
-use rustkvm::hardware::usb::hid::{Hid, KEYBOARD_LED_MASK_CAPS_LOCK};
+use rkbmc::hardware::usb::hid::{Hid, KEYBOARD_LED_MASK_CAPS_LOCK};
 
 // The LED callback in the app spawns a tokio task; the reader thread must run it
 // inside the runtime or the process aborts on the first LED report.

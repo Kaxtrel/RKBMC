@@ -40,16 +40,15 @@ static METRICS_REGISTERED: OnceCell<()> = OnceCell::new();
 
 pub fn register_dc_metrics() {
     METRICS_REGISTERED.get_or_init(|| {
-        let voltage =
-            Gauge::with_opts(Opts::new("rustkvm_dc_voltage_volts", "DC voltage in volts"))
-                .expect("Failed to create voltage gauge");
+        let voltage = Gauge::with_opts(Opts::new("rkbmc_dc_voltage_volts", "DC voltage in volts"))
+            .expect("Failed to create voltage gauge");
         prometheus::default_registry()
             .register(Box::new(voltage.clone()))
             .expect("Failed to register voltage gauge");
         DC_VOLTAGE.set(voltage).ok();
 
         let current = Gauge::with_opts(Opts::new(
-            "rustkvm_dc_current_amperes",
+            "rkbmc_dc_current_amperes",
             "Current DC power consumption in amperes",
         ))
         .expect("Failed to create current gauge");
@@ -59,7 +58,7 @@ pub fn register_dc_metrics() {
         DC_CURRENT.set(current).ok();
 
         let power =
-            Gauge::with_opts(Opts::new("rustkvm_dc_power_watts", "DC power consumption in watts"))
+            Gauge::with_opts(Opts::new("rkbmc_dc_power_watts", "DC power consumption in watts"))
                 .expect("Failed to create power gauge");
         prometheus::default_registry()
             .register(Box::new(power.clone()))
@@ -67,7 +66,7 @@ pub fn register_dc_metrics() {
         DC_POWER.set(power).ok();
 
         let state = IntGauge::with_opts(Opts::new(
-            "rustkvm_dc_power_state",
+            "rkbmc_dc_power_state",
             "DC power state (1 = on, 0 = off)",
         ))
         .expect("Failed to create state gauge");
@@ -96,7 +95,7 @@ fn update_dc_metrics(state: &DcPowerState) {
 }
 
 const SYSFS_POWER_SUPPLY_BASE: &str = "/sys/class/power_supply";
-const ENV_DC_POWER_GPIO: &str = "RUSTKVM_DC_POWER_GPIO";
+const ENV_DC_POWER_GPIO: &str = "RKBMC_DC_POWER_GPIO";
 const DEFAULT_DC_POWER_GPIO: u32 = 0;
 
 fn read_sysfs_file(path: &str) -> Result<String> {

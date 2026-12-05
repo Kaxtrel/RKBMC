@@ -43,7 +43,7 @@ impl ConfigManager {
 
     pub(crate) async fn set_control_mode(
         &self,
-        mode: rkvm_proto::remote::ControlMode,
+        mode: rkbmc_proto::remote::ControlMode,
     ) -> Result<()> {
         self.update(|config| config.control_mode = Some(mode)).await
     }

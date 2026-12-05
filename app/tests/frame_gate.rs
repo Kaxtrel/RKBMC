@@ -1,4 +1,4 @@
-use rustkvm::pipeline::{FrameGate, contains_h264_idr};
+use rkbmc::pipeline::{FrameGate, contains_h264_idr};
 
 const IDR: &[u8] = &[0, 0, 0, 1, 0x67, 0x64, 0, 0, 0, 1, 0x68, 0, 0, 1, 0x65, 0x88];
 const P_FRAME: &[u8] = &[0, 0, 0, 1, 0x41, 0x9a];

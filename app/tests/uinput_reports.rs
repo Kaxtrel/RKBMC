@@ -3,7 +3,7 @@ use std::io;
 use std::rc::Rc;
 
 use evdev::{EventType, InputEvent};
-use rustkvm::hardware::uinput::{DesktopInput, InputDevice};
+use rkbmc::hardware::uinput::{DesktopInput, InputDevice};
 
 type EventBatches = Vec<Vec<(u16, u16, i32)>>;
 

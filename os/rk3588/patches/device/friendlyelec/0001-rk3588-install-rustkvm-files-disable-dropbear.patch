@@ -6,7 +6,7 @@ index 46d7ddb..3929936 100644
  BUILDROOT_FILES+=(device/friendlyelec/rk3588/set-pulse-audio-default-output-to-hdmi0)
  BUILDROOT_FILES+=(device/friendlyelec/alsa-config)
  BUILDROOT_FILES+=(device/friendlyelec/usbdevice-wrapper)
-+BUILDROOT_FILES+=(device/friendlyelec/rustkvm-files)
++BUILDROOT_FILES+=(device/friendlyelec/rkbmc-files)
  
  # U-boot
  # 

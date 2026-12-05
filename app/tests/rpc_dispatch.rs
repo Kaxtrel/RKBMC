@@ -1,4 +1,4 @@
-use rustkvm::api::{JsonRpcProcessor, JsonRpcResponse, create_default_registry, default_registry};
+use rkbmc::api::{JsonRpcProcessor, JsonRpcResponse, create_default_registry, default_registry};
 use serde_json::{Value, json};
 
 const EXPECTED_METHODS: &str = include_str!("rpc_methods.txt");

@@ -7,7 +7,7 @@ use tracing::{debug, info, trace, warn};
 
 use crate::config::types::Config;
 
-const DEFAULT_CONFIG_PATH: &str = "/userdata/rustkvm/config.toml";
+const DEFAULT_CONFIG_PATH: &str = "/userdata/rkbmc/config.toml";
 
 /// Top-level key prefix written by an older AI experiment (`ai_enabled`, `ai_model`, ...)
 /// that no longer exists in `Config`. Matching keys are dropped with a warning on load so

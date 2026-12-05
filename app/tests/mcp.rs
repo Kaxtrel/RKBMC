@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 
-use rustkvm::api::create_default_registry;
-use rustkvm::mcp::{LATEST_PROTOCOL_VERSION, McpServer, rpc_method_for_tool, tool_definitions};
+use rkbmc::api::create_default_registry;
+use rkbmc::mcp::{LATEST_PROTOCOL_VERSION, McpServer, rpc_method_for_tool, tool_definitions};
 use serde_json::{Value, json};
 
 fn server() -> McpServer {
@@ -22,7 +22,7 @@ async fn initialize_negotiates_protocol_version() {
     }))
     .await;
     assert_eq!(resp["result"]["protocolVersion"], "2025-03-26");
-    assert_eq!(resp["result"]["serverInfo"]["name"], "rustkvm");
+    assert_eq!(resp["result"]["serverInfo"]["name"], "rkbmc");
     assert!(resp["result"]["capabilities"]["tools"].is_object());
 
     let resp = call(json!({

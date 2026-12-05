@@ -1,6 +1,6 @@
 [workspace]
-members = ["app", "crates/rkvm-core", "crates/rkvm-net", "crates/rkvm-proto", "crates/rkvm-vision"]
-exclude = ["crates/rkvm-web", "rust"]
+members = ["app", "crates/rkbmc-core", "crates/rkbmc-net", "crates/rkbmc-proto", "crates/rkbmc-vision"]
+exclude = ["crates/rkbmc-web", "rust"]
 resolver = "2"
 
 [workspace.package]
@@ -8,7 +8,7 @@ version      = "0.1.0"
 edition      = "2024"
 rust-version = "1.87"
 license      = "GPL-2.0-only"
-repository   = "https://github.com/Kaxtrel/rustkvm"
+repository   = "https://github.com/Kaxtrel/rkbmc"
 
 [workspace.dependencies]
 anyhow             = "1.0.102"
@@ -42,11 +42,11 @@ prometheus         = { version = "0.14.0", default-features = false }
 rcgen              = { version = "0.14.8", features = ["pem"] }
 regex              = { version = "1.12.4", default-features = false }
 reqwest            = { version = "0.12.28", default-features = false, features = ["blocking", "rustls-tls-webpki-roots", "json"] } # held: 0.13 dropped `rustls-tls-webpki-roots`; its `rustls` feature pulls aws-lc-rs (aarch64 cross-compile hazard) and `rustls-no-provider` needs the crypto provider installed before time_sync runs. We standardise on ring.
-rkvm-core          = { path = "crates/rkvm-core" }
-rkvm-net           = { path = "crates/rkvm-net" }
-rkvm-proto         = { path = "crates/rkvm-proto" }
-rkvm-vision        = { path = "crates/rkvm-vision" }
-rknpu2-sys         = { version = "0.0.2", features = ["libloading"] } # types only; librknnrt is dlopened at run time by rkvm-vision, so nothing links it
+rkbmc-core          = { path = "crates/rkbmc-core" }
+rkbmc-net           = { path = "crates/rkbmc-net" }
+rkbmc-proto         = { path = "crates/rkbmc-proto" }
+rkbmc-vision        = { path = "crates/rkbmc-vision" }
+rknpu2-sys         = { version = "0.0.2", features = ["libloading"] } # types only; librknnrt is dlopened at run time by rkbmc-vision, so nothing links it
 rumqttc            = { version = "0.25.1", default-features = false, features = ["use-rustls"] }
 rust-embed         = "8.11.0"
 rustix             = { version = "1.1.4", default-features = false, features = ["pty", "fs", "termios", "net", "system"] }

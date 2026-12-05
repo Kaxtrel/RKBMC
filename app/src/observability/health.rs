@@ -76,7 +76,7 @@ pub async fn health_report() -> HealthReport {
             None => "video: no input signal".to_string(),
         });
     }
-    if crate::video::control_mode() == rkvm_proto::remote::ControlMode::Hdmi
+    if crate::video::control_mode() == rkbmc_proto::remote::ControlMode::Hdmi
         && usb_state != "configured"
     {
         issues.push(format!("usb: gadget state is {usb_state:?}, host not attached"));

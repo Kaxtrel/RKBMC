@@ -9,7 +9,7 @@ use super::manager::MqttManager;
 use super::stubs::{get_active_extension, get_current_atx_state, get_dc_state, get_device_id};
 use super::types::{MqttConfig, MqttStatusPayload};
 
-const MQTT_CONFIG_PATH: &str = "/userdata/rustkvm/mqtt-config.toml";
+const MQTT_CONFIG_PATH: &str = "/userdata/rkbmc/mqtt-config.toml";
 
 pub(super) async fn save_mqtt_config(cfg: &MqttConfig) -> Result<()> {
     let data = toml::to_string_pretty(cfg).context("Failed to serialize MQTT config to TOML")?;

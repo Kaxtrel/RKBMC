@@ -83,10 +83,10 @@ jobs:
         with:
           components: clippy
       - uses: Swatinem/rust-cache@v2
-      # The app embeds crates/rkvm-web/dist at compile time; web.yml builds the
+      # The app embeds crates/rkbmc-web/dist at compile time; web.yml builds the
       # real frontend, so a placeholder is enough to type-check the backend.
       - name: Stub frontend dist
-        run: mkdir -p crates/rkvm-web/dist && touch crates/rkvm-web/dist/index.html
+        run: mkdir -p crates/rkbmc-web/dist && touch crates/rkbmc-web/dist/index.html
       - name: cargo clippy
         run: cargo clippy --workspace --release --all-targets --locked -- -D warnings
 
@@ -126,7 +126,7 @@ jobs:
         with:
           key: aarch64
       - name: Stub frontend dist
-        run: mkdir -p crates/rkvm-web/dist && touch crates/rkvm-web/dist/index.html
+        run: mkdir -p crates/rkbmc-web/dist && touch crates/rkbmc-web/dist/index.html
       - name: cargo clippy (aarch64-unknown-linux-gnu)
         run: cargo clippy --workspace --release --all-targets --locked --target aarch64-unknown-linux-gnu -- -D warnings
 
@@ -155,7 +155,7 @@ jobs:
         uses: dtolnay/rust-toolchain@nightly
       - uses: Swatinem/rust-cache@v2
       - name: Stub frontend dist
-        run: mkdir -p crates/rkvm-web/dist && touch crates/rkvm-web/dist/index.html
+        run: mkdir -p crates/rkbmc-web/dist && touch crates/rkbmc-web/dist/index.html
       - name: cargo test
         run: cargo test --workspace --locked --no-fail-fast
 

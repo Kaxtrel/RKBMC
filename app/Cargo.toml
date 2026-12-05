@@ -1,5 +1,5 @@
 [package]
-name              = "rustkvm"
+name              = "rkbmc"
 version.workspace      = true
 edition.workspace      = true
 rust-version.workspace = true
@@ -7,11 +7,11 @@ license.workspace      = true
 repository.workspace   = true
 
 [lib]
-name        = "rustkvm"
+name        = "rkbmc"
 crate-type  = ["staticlib", "rlib"]
 
 [[bin]]
-name = "rustkvm_app"
+name = "rkbmc_app"
 path = "src/main.rs"
 
 [lints]
@@ -96,10 +96,10 @@ gstreamer-video.workspace    = true
 id_token_verifier.workspace  = true
 
 # Internal crates
-rkvm-core.workspace          = true
-rkvm-net.workspace           = true
-rkvm-proto.workspace         = true
-rkvm-vision.workspace        = true
+rkbmc-core.workspace          = true
+rkbmc-net.workspace           = true
+rkbmc-proto.workspace         = true
+rkbmc-vision.workspace        = true
 
 [dev-dependencies]
 tempfile.workspace           = true

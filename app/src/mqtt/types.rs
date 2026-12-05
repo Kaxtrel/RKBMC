@@ -21,7 +21,7 @@ pub struct MqttConfig {
 }
 
 fn default_base_topic() -> String {
-    "rustkvm".to_string()
+    "rkbmc".to_string()
 }
 
 impl Default for MqttConfig {
@@ -32,7 +32,7 @@ impl Default for MqttConfig {
             port: 1883,
             username: String::new(),
             password: String::new(),
-            base_topic: "rustkvm".to_string(),
+            base_topic: "rkbmc".to_string(),
             use_tls: false,
             tls_insecure: false,
             enable_ha_discovery: true,

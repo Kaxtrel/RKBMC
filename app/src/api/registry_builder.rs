@@ -415,7 +415,7 @@ pub fn create_default_registry() -> RpcRegistry {
     });
     registry.register_async("setDevModeState", |params| {
         Box::pin(async move {
-            let params: rkvm_proto::network::SshState =
+            let params: rkbmc_proto::network::SshState =
                 serde_json::from_value(params.ok_or(anyhow!("Missing required parameters"))?)?;
             system::set_ssh_state(params).await
         })
@@ -465,7 +465,7 @@ pub fn create_default_registry() -> RpcRegistry {
     registry.register_typed("getRecentLogs", system::get_recent_logs);
     registry.register_async("readScreenText", |params| {
         Box::pin(async move {
-            let options: rkvm_vision::OcrOptions =
+            let options: rkbmc_vision::OcrOptions =
                 params.map(serde_json::from_value).transpose()?.unwrap_or_default();
             Ok(serde_json::to_value(crate::vision::read_screen_text(options).await?)?)
         })

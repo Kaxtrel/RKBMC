@@ -1,5 +1,5 @@
-use rustkvm::config::Config;
-use rustkvm::config::api_token::{
+use rkbmc::config::Config;
+use rkbmc::config::api_token::{
     TOKEN_PREFIX, bearer_token, generate_token, hash_token, verify_token,
 };
 
@@ -33,8 +33,8 @@ fn verify_accepts_only_the_matching_token() {
 
 #[test]
 fn bearer_header_parsing() {
-    assert_eq!(bearer_token("Bearer rkvm_x"), Some("rkvm_x"));
-    assert_eq!(bearer_token("bearer  rkvm_x "), Some("rkvm_x"));
+    assert_eq!(bearer_token("Bearer rkbmc_x"), Some("rkbmc_x"));
+    assert_eq!(bearer_token("bearer  rkbmc_x "), Some("rkbmc_x"));
     assert_eq!(bearer_token("Basic dXNlcjpwYXNz"), None);
     assert_eq!(bearer_token("Bearer "), None);
     assert_eq!(bearer_token("Bearer"), None);
@@ -52,7 +52,7 @@ fn config_without_token_fields_still_deserializes() {
 
 #[test]
 fn secrets_match_only_when_equal() {
-    use rustkvm::config::api_token::secrets_match;
+    use rkbmc::config::api_token::secrets_match;
 
     assert!(secrets_match("3f0c9a52-token", "3f0c9a52-token"));
     assert!(!secrets_match("3f0c9a52-token", "3f0c9a52-tokem"));

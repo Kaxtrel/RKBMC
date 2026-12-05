@@ -2,7 +2,7 @@ use serde::Serialize;
 use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
-pub const TOKEN_PREFIX: &str = "rkvm_";
+pub const TOKEN_PREFIX: &str = "rkbmc_";
 
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]

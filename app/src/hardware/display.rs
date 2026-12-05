@@ -80,7 +80,7 @@ async fn set_display_brightness(brightness: i32) -> Result<()> {
 
     if !Path::new(BACKLIGHT_BRIGHTNESS).exists() {
         return Err(anyhow!(
-            "brightness value cannot be set, possibly not running on RustKVM hardware"
+            "brightness value cannot be set, possibly not running on RKBMC hardware"
         ));
     }
 

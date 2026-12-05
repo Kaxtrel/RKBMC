@@ -49,7 +49,7 @@ impl MqttManager {
         }
 
         let mut base_topic =
-            if cfg.base_topic.is_empty() { "rustkvm".to_string() } else { cfg.base_topic.clone() };
+            if cfg.base_topic.is_empty() { "rkbmc".to_string() } else { cfg.base_topic.clone() };
 
         if base_topic.contains('+') || base_topic.contains('#') {
             return Err(anyhow!("base topic must not contain MQTT wildcards (+ or #)"));
@@ -64,7 +64,7 @@ impl MqttManager {
         }
 
         let port = if cfg.port == 0 { 1883 } else { cfg.port };
-        let client_id = format!("rustkvm-{}", device_id);
+        let client_id = format!("rkbmc-{}", device_id);
 
         let mut mqtt_options = rumqttc::MqttOptions::new(&client_id, &cfg.broker, port);
         mqtt_options.set_keep_alive(Duration::from_secs(30));

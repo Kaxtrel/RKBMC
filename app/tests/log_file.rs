@@ -1,6 +1,6 @@
 use std::io::Write;
 
-use rustkvm::observability::log_file::RotatingLog;
+use rkbmc::observability::log_file::RotatingLog;
 
 #[test]
 fn rotates_at_the_size_limit_and_keeps_one_old_file() {

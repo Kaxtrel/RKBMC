@@ -3,7 +3,7 @@
 # context `rk3588-buildkit`:
 #
 #   docker buildx build --build-context rk3588-buildkit=/opt/rk3588-buildkit \
-#     -t ghcr.io/rust-kvm/rk3588-buildkit:20250527 ci/buildkit
+#     -t ghcr.io/rkbmc/rk3588-buildkit:20250527 ci/buildkit
 #
 # scripts/devkit.sh buildkit does exactly this.
 FROM ubuntu:24.04 AS prune
@@ -31,5 +31,5 @@ COPY --from=prune /opt/rk3588-buildkit /opt/rk3588-buildkit
 
 ENV PATH=/opt/rk3588-buildkit/bin:$PATH
 
-LABEL org.opencontainers.image.source="https://github.com/Kaxtrel/rustkvm" \
-      org.opencontainers.image.description="RK3588 Buildroot cross toolchain and sysroot for RustKVM"
+LABEL org.opencontainers.image.source="https://github.com/Kaxtrel/rkbmc" \
+      org.opencontainers.image.description="RK3588 Buildroot cross toolchain and sysroot for RKBMC"

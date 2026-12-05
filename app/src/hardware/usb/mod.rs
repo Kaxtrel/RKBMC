@@ -223,7 +223,7 @@ fn usb_serial() -> String {
     }
 
     let mut out = String::with_capacity(8 + hex.len());
-    out.push_str("RUSTKVM-");
+    out.push_str("RKBMC-");
     out.push_str(&hex);
     out
 }
@@ -248,7 +248,7 @@ pub fn init_usb() -> Option<&'static Arc<RwLock<UsbManager>>> {
 
             let devices = DeviceConfig::default();
             let config = GadgetConfig { serial_number: usb_serial(), ..Default::default() };
-            if let Err(err) = mgr.init_gadget("rustkvm".to_string(), devices, config) {
+            if let Err(err) = mgr.init_gadget("rkbmc".to_string(), devices, config) {
                 tracing::warn!("failed to initialize USB gadget: {}", err);
             }
 

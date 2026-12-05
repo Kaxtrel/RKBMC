@@ -46,8 +46,8 @@ pub async fn validate_hardware_paths() -> Vec<String> {
         ("/sys/class/udc", "USB Device Controller sysfs"),
         ("/sys/bus/platform/drivers/dwc3", "DWC3 USB driver"),
         ("/proc/cpuinfo", "CPU information"),
-        ("/userdata/rustkvm", "RustKVM user data directory"),
-        ("/etc/rustkvm-version", "System version file"),
+        ("/userdata/rkbmc", "RKBMC user data directory"),
+        ("/etc/rkbmc-version", "System version file"),
     ];
 
     let mut warnings = Vec::new();
@@ -55,7 +55,7 @@ pub async fn validate_hardware_paths() -> Vec<String> {
     for (path, description) in critical_paths {
         let p = Path::new(path);
         if !tokio::fs::try_exists(p).await.unwrap_or(false) {
-            let is_optional = path.contains("video1") || path.contains("rustkvm-version");
+            let is_optional = path.contains("video1") || path.contains("rkbmc-version");
             if is_optional {
                 tracing::debug!("Optional hardware path not found: {} ({})", path, description);
             } else {
@@ -68,16 +68,16 @@ pub async fn validate_hardware_paths() -> Vec<String> {
         }
     }
 
-    let userdata = Path::new("/userdata/rustkvm");
+    let userdata = Path::new("/userdata/rkbmc");
     if tokio::fs::try_exists(userdata).await.unwrap_or(false) {
         let test_file = userdata.join(".write_test");
         match tokio::fs::write(&test_file, b"test").await {
             Ok(_) => {
                 let _ = tokio::fs::remove_file(&test_file).await;
-                tracing::debug!("/userdata/rustkvm is writable");
+                tracing::debug!("/userdata/rkbmc is writable");
             }
             Err(e) => {
-                let msg = format!("/userdata/rustkvm is not writable: {}", e);
+                let msg = format!("/userdata/rkbmc is not writable: {}", e);
                 tracing::warn!("{}", msg);
                 warnings.push(msg);
             }

@@ -57,7 +57,7 @@ pub fn reboot(params: RebootParams) -> Result<Value> {
 
 pub async fn factory_reset() -> Result<Value> {
     info!("Factory reset requested");
-    for path in ["/userdata/rustkvm/config.toml", "/userdata/rustkvm/mqtt-config.toml"] {
+    for path in ["/userdata/rkbmc/config.toml", "/userdata/rkbmc/mqtt-config.toml"] {
         let _ = tokio::fs::remove_file(path).await;
     }
     Ok(Value::Null)
@@ -83,7 +83,7 @@ pub struct LocalVersionResponse {
 pub async fn get_local_version() -> Result<LocalVersionResponse> {
     let app_version = env!("CARGO_PKG_VERSION").to_string();
     let system_version =
-        tokio::fs::read_to_string("/etc/rustkvm-version").await.ok().map(|s| s.trim().to_string());
+        tokio::fs::read_to_string("/etc/rkbmc-version").await.ok().map(|s| s.trim().to_string());
     Ok(LocalVersionResponse { system_version, app_version })
 }
 
@@ -208,11 +208,11 @@ pub async fn set_ssh_key_state(param: SshKeyParam) -> Result<Value> {
     Ok(Value::Null)
 }
 
-pub async fn get_ssh_state() -> Result<rkvm_proto::network::SshState> {
+pub async fn get_ssh_state() -> Result<rkbmc_proto::network::SshState> {
     crate::ssh::get_ssh_state().await
 }
 
-pub async fn set_ssh_state(params: rkvm_proto::network::SshState) -> Result<Value> {
+pub async fn set_ssh_state(params: rkbmc_proto::network::SshState) -> Result<Value> {
     crate::ssh::set_ssh_state(params.enabled).await?;
     Ok(Value::Null)
 }
@@ -280,7 +280,7 @@ pub fn send_custom_command(params: CustomCommandParams) -> Result<Value> {
     Ok(Value::Null)
 }
 
-const SERIAL_COMMAND_HISTORY_PATH: &str = "/userdata/rustkvm/serialCommandHistory.json";
+const SERIAL_COMMAND_HISTORY_PATH: &str = "/userdata/rkbmc/serialCommandHistory.json";
 
 pub async fn get_serial_command_history() -> Result<Vec<String>> {
     match tokio::fs::read_to_string(SERIAL_COMMAND_HISTORY_PATH).await {

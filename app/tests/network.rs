@@ -1,7 +1,7 @@
 use std::net::IpAddr;
 
 use if_addrs::{IfAddr, IfOperStatus, Ifv4Addr, Ifv6Addr, Interface};
-use rustkvm::network::{network_state_from_interfaces, parse_nameservers};
+use rkbmc::network::{network_state_from_interfaces, parse_nameservers};
 
 // Captured from the dev board with both NICs on DHCP (eth0 via udhcpc,
 // eth1 via dhcpcd with metric 1003).
@@ -100,7 +100,7 @@ wlP2p33s0 00000000 011FA8C0 0003 0 0 600 00000000 0 0 0
 fn wifi_default_route_wins_over_overlay_address() {
     let state = network_state_from_interfaces(
         vec![
-            interface("rkvm-et", "10.89.57.1", IfOperStatus::Unknown),
+            interface("rkbmc-et", "10.89.57.1", IfOperStatus::Unknown),
             interface("wlP2p33s0", "192.168.31.105", IfOperStatus::Up),
         ],
         WIFI_ROUTES,

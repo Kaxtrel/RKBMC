@@ -6,7 +6,7 @@ use std::os::unix::fs::OpenOptionsExt;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
-use rustkvm::hardware::usb::hid::Hid;
+use rkbmc::hardware::usb::hid::Hid;
 
 const X: i32 = 0x1234;
 const Y: i32 = 0x5678;

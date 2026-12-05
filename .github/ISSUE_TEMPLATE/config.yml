@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
   - name: Security vulnerability
-    url: https://github.com/Kaxtrel/rustkvm/security/advisories/new
+    url: https://github.com/Kaxtrel/rkbmc/security/advisories/new
     about: Report security issues privately, not as a public issue.
   - name: Architecture and conventions (AGENTS.md)
-    url: https://github.com/Kaxtrel/rustkvm/blob/dev/AGENTS.md
+    url: https://github.com/Kaxtrel/rkbmc/blob/dev/AGENTS.md
     about: Module tree, build pipeline and known gotchas.

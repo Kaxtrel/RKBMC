@@ -21,7 +21,7 @@ draft=$(gh release view "$tag" --json isDraft --jq .isDraft 2>/dev/null) || {
 }
 [ "$draft" = true ] || { echo "error: $tag is already published" >&2; exit 1; }
 
-sums=$(ls -t "$FW"/rustkvm-rk3588-"$version"-*.SHA256SUMS 2>/dev/null | head -n1) || true
+sums=$(ls -t "$FW"/rkbmc-rk3588-"$version"-*.SHA256SUMS 2>/dev/null | head -n1) || true
 [ -n "$sums" ] || { echo "error: no firmware for $version in $FW" >&2; exit 1; }
 base=${sums%.SHA256SUMS}
 
@@ -33,7 +33,7 @@ gpg --batch --verify "$sums.asc" "$sums"
 files=("$base"-*.img.gz "$base.release" "$sums" "$sums.asc")
 if [ "${LEGAL_INFO:-0}" = 1 ]; then
     OUT=$FW LEGAL_INFO=1 "$ROOT/scripts/gpl-source-bundle.sh"
-    files+=("$FW/rustkvm-$version-legal-info.tar.gz")
+    files+=("$FW/rkbmc-$version-legal-info.tar.gz")
 fi
 
 ls -lh "${files[@]}"

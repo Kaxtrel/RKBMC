@@ -1,1 +1,1 @@
-pub use rkvm_proto::hidrpc::*;
+pub use rkbmc_proto::hidrpc::*;

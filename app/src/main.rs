@@ -1,8 +1,8 @@
-use rkvm_net::mdns::{Mdns, MdnsListenOptions, MdnsOptions};
-use rustkvm::cli::Cli;
-use rustkvm::hardware::usb::storage as virtual_media;
-use rustkvm::hardware::{hw, jiggler, tuning};
-use rustkvm::{cloud, config, failsafe, mqtt, network, observability, tls, video, web};
+use rkbmc::cli::Cli;
+use rkbmc::hardware::usb::storage as virtual_media;
+use rkbmc::hardware::{hw, jiggler, tuning};
+use rkbmc::{cloud, config, failsafe, mqtt, network, observability, tls, video, web};
+use rkbmc_net::mdns::{Mdns, MdnsListenOptions, MdnsOptions};
 use tokio::signal;
 use tracing::{Level, error, info, warn};
 
@@ -24,7 +24,7 @@ async fn init_mdns(hostname: &str) -> anyhow::Result<()> {
 fn init_tracing(cli: &Cli) {
     use std::io::IsTerminal;
 
-    use rustkvm::observability::log_file::{self, RotatingLog};
+    use rkbmc::observability::log_file::{self, RotatingLog};
     use tracing_subscriber::Layer;
     use tracing_subscriber::filter::EnvFilter;
     use tracing_subscriber::fmt::writer::BoxMakeWriter;
@@ -33,13 +33,13 @@ fn init_tracing(cli: &Cli) {
 
     let log_level = cli.logging.log_level.parse::<Level>().unwrap_or(Level::INFO);
     let default_directive =
-        rustkvm::observability::default_filter_directive(&log_level.to_string().to_lowercase());
+        rkbmc::observability::default_filter_directive(&log_level.to_string().to_lowercase());
     let env_filter = EnvFilter::try_from_default_env()
         .or_else(|_| EnvFilter::try_new(&default_directive))
         .unwrap_or_else(|_| EnvFilter::new("info"));
 
     let (filter, reload_handle) = tracing_subscriber::reload::Layer::new(env_filter);
-    rustkvm::observability::install_log_reload_handle(reload_handle);
+    rkbmc::observability::install_log_reload_handle(reload_handle);
 
     // Colour and the multi-line pretty format are for a person at a terminal;
     // a log file gets one plain line per event so it can be grepped.
@@ -74,7 +74,7 @@ fn init_tracing(cli: &Cli) {
 
     tracing_subscriber::registry()
         .with(filter)
-        .with(rustkvm::observability::log_buffer::layer())
+        .with(rkbmc::observability::log_buffer::layer())
         .with(fmt_layer)
         .init();
 }
@@ -120,10 +120,10 @@ async fn async_main(cli: Cli) -> anyhow::Result<()> {
 
     tuning::apply_rk3588_tuning().await;
 
-    if let Err(e) = rkvm_core::time_sync::sync_time_once().await {
+    if let Err(e) = rkbmc_core::time_sync::sync_time_once().await {
         warn!("Time sync failed (non-fatal if clock already correct): {}", e);
     }
-    rkvm_core::time_sync::spawn_periodic_resync(tokio::time::Duration::from_secs(3600));
+    rkbmc_core::time_sync::spawn_periodic_resync(tokio::time::Duration::from_secs(3600));
 
     config::init_config().await?;
     network::spawn_wol_discovery();
@@ -132,7 +132,7 @@ async fn async_main(cli: Cli) -> anyhow::Result<()> {
         .await
         .control_mode
         .unwrap_or(cli.video.control_mode.into())
-        == rkvm_proto::remote::ControlMode::Desktop;
+        == rkbmc_proto::remote::ControlMode::Desktop;
 
     if !desktop_mode && let Err(e) = network::init_network(&cli.network.mdns_hostname).await {
         warn!("Failed to apply system hostname: {}", e);
@@ -184,7 +184,7 @@ async fn async_main(cli: Cli) -> anyhow::Result<()> {
         });
     }
 
-    info!("RustKVM system initialized successfully. Waiting for shutdown signal...");
+    info!("RKBMC system initialized successfully. Waiting for shutdown signal...");
 
     let mut sigterm = signal::unix::signal(signal::unix::SignalKind::terminate())
         .map_err(|e| anyhow::anyhow!("failed to create SIGTERM signal handler: {e}"))?;

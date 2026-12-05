@@ -1,5 +1,5 @@
-use rustkvm::hardware::hw::summarize_kernel_crash;
-use rustkvm::hardware::usb::udc_link_up;
+use rkbmc::hardware::hw::summarize_kernel_crash;
+use rkbmc::hardware::usb::udc_link_up;
 
 // The HID files must be closed whenever the kernel may rebind the gadget, which
 // is after the host detaches (Type-C role switch), never while a link exists.

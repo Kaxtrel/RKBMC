@@ -43,7 +43,7 @@ pub struct VirtualMediaState {
 static CURRENT_VIRTUAL_MEDIA_STATE: RwLock<Option<VirtualMediaState>> = RwLock::new(None);
 static NBD_DEVICE: RwLock<Option<NbdDevice>> = RwLock::new(None);
 
-const IMAGES_FOLDER: &str = "/userdata/rustkvm/images";
+const IMAGES_FOLDER: &str = "/userdata/rkbmc/images";
 
 pub fn get_virtual_media_state() -> Option<VirtualMediaState> {
     CURRENT_VIRTUAL_MEDIA_STATE.read().clone()

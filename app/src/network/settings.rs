@@ -1,7 +1,7 @@
 use std::net::Ipv4Addr;
 
 use anyhow::{Context, Result, bail, ensure};
-use rkvm_proto::network::NetworkSettings;
+use rkbmc_proto::network::NetworkSettings;
 use tokio::process::Command;
 use tokio::sync::Mutex;
 use tokio::time::{Duration, timeout};

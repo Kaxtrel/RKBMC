@@ -1,11 +1,11 @@
-# RustKVM devkit: everything needed to build the frontend and the device
+# RKBMC devkit: everything needed to build the frontend and the device
 # binary, on top of the RK3588 buildkit image (cross gcc + sysroot).
 #
 #   scripts/devkit.sh image      # build it locally
 #   scripts/devkit.sh shell      # use it
 #
 # Toolchain versions are pinned here and nowhere else in the container path.
-ARG BUILDKIT_IMAGE=ghcr.io/rust-kvm/rk3588-buildkit:20250527
+ARG BUILDKIT_IMAGE=ghcr.io/rkbmc/rk3588-buildkit:20250527
 FROM ${BUILDKIT_IMAGE}
 
 # One pinned nightly builds both the device binary (-Z build-std) and the
@@ -34,9 +34,9 @@ RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
     && chmod -R a+w "${RUSTUP_HOME}" "${CARGO_HOME}"
 
 # RUSTUP_TOOLCHAIN overrides the repo's rust-toolchain.toml (`stage2`, a
-# toolchain only the reference workbench has), and crates/rkvm-web's `stable`.
+# toolchain only the reference workbench has), and crates/rkbmc-web's `stable`.
 ENV RUSTUP_TOOLCHAIN=${RUST_NIGHTLY} \
-    RKVM_WEB_TOOLCHAIN=${RUST_NIGHTLY} \
+    RKBMC_WEB_TOOLCHAIN=${RUST_NIGHTLY} \
     CC_aarch64_unknown_linux_gnu=/opt/rk3588-buildkit/bin/aarch64-buildroot-linux-gnu-gcc
 
 # build.rs reads git metadata from a bind-mounted checkout owned by another uid.
@@ -44,6 +44,6 @@ ENV RUSTUP_TOOLCHAIN=${RUST_NIGHTLY} \
 RUN git config --system --add safe.directory '*' \
     && (id ubuntu >/dev/null 2>&1 || useradd -m -s /bin/bash -u 1000 ubuntu)
 
-LABEL org.opencontainers.image.source="https://github.com/Kaxtrel/rustkvm" \
-      org.opencontainers.image.description="RustKVM devkit: pinned Rust nightly, trunk and the RK3588 cross toolchain" \
+LABEL org.opencontainers.image.source="https://github.com/Kaxtrel/rkbmc" \
+      org.opencontainers.image.description="RKBMC devkit: pinned Rust nightly, trunk and the RK3588 cross toolchain" \
       org.opencontainers.image.licenses="GPL-2.0-only"

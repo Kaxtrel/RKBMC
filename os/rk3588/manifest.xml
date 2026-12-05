@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- RustKVM RK3588 firmware: FriendlyElec Buildroot SDK pinned to exact commits.
+<!-- RKBMC RK3588 firmware: FriendlyElec Buildroot SDK pinned to exact commits.
      Generated from the reference workbench checkout on 2026-10-17. Local changes
      live in ../patches and ../rootfs-overlay, never in a fork. -->
 <manifest>

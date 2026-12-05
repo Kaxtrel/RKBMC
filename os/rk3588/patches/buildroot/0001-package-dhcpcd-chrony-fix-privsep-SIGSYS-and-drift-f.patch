@@ -37,7 +37,7 @@ index 0000000000..58015fd4cb
 --- /dev/null
 +++ b/package/dhcpcd/0002-privsep-linux-allow-dup3.patch
 @@ -0,0 +1,26 @@
-+From: RustKVM <noreply@rustkvm.local>
++From: RKBMC <noreply@rkbmc.local>
 +Subject: [PATCH] privsep-linux: allow dup3
 +
 +aarch64 has no dup2 syscall; glibc implements dup2() with dup3(). The

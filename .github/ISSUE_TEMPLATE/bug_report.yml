@@ -1,11 +1,11 @@
 name: Bug report
-description: Something in RustKVM does not work as expected
+description: Something in RKBMC does not work as expected
 labels: ["bug"]
 body:
   - type: markdown
     attributes:
       value: |
-        Thanks for taking the time to report a bug. For security issues, do **not** use this form; follow [SECURITY.md](https://github.com/Kaxtrel/rustkvm/blob/dev/SECURITY.md) instead.
+        Thanks for taking the time to report a bug. For security issues, do **not** use this form; follow [SECURITY.md](https://github.com/Kaxtrel/rkbmc/blob/dev/SECURITY.md) instead.
   - type: textarea
     id: what-happened
     attributes:
@@ -33,7 +33,7 @@ body:
         - Keyboard / mouse (HID)
         - Virtual media / USB
         - Power (ATX / DC / Wake-on-LAN)
-        - Web UI (rkvm-web)
+        - Web UI (rkbmc-web)
         - Network / mDNS / TLS
         - Auth / API tokens
         - JSON-RPC / MCP / MQTT
@@ -44,7 +44,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: RustKVM version or commit
+      label: RKBMC version or commit
       description: The commit SHA you built from, or the version shown under Settings → About.
       placeholder: "dev @ 7b087ca"
     validations:
@@ -62,7 +62,7 @@ body:
     id: logs
     attributes:
       label: Logs
-      description: Relevant lines from `/userdata/rustkvm/log/rustkvm_app.log` or the browser console. A diagnostics bundle from `GET /diagnostics` helps too.
+      description: Relevant lines from `/userdata/rkbmc/log/rkbmc_app.log` or the browser console. A diagnostics bundle from `GET /diagnostics` helps too.
       render: text
   - type: checkboxes
     id: checks

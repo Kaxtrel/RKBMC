@@ -1,1 +1,1 @@
-pub use rkvm_proto::jsonrpc::*;
+pub use rkbmc_proto::jsonrpc::*;

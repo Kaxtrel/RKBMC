@@ -1,8 +1,8 @@
 # On-device screen OCR (RK3588 NPU)
 
-`rustkvm_app` can read the text on the captured screen with the RK3588 NPU,
+`rkbmc_app` can read the text on the captured screen with the RK3588 NPU,
 so an agent gets text and click coordinates instead of sending a screenshot
-to the cloud. The engine lives in `crates/rkvm-vision` and runs inside the
+to the cloud. The engine lives in `crates/rkbmc-vision` and runs inside the
 app process.
 
 ## What it does
@@ -93,14 +93,14 @@ Microsoft YaHei, SimSun, SimHei and DengXian it reads 启 correctly.
 
 ```bash
 ./scripts/vision-models.sh                 # x86_64 Linux, Python 3.10-3.12
-ssh root@<device> mkdir -p /userdata/rustkvm/vision
-scp -O out/vision/* root@<device>:/userdata/rustkvm/vision/
+ssh root@<device> mkdir -p /userdata/rkbmc/vision
+scp -O out/vision/* root@<device>:/userdata/rkbmc/vision/
 ```
 
 The script downloads the PP-OCRv4 ONNX models and dictionary from Rockchip's
 [rknn_model_zoo](https://github.com/airockchip/rknn_model_zoo) (checksums
 pinned), converts them with `rknn-toolkit2` 2.5.0 from PyPI, and fetches
-`librknnrt.so` 2.5.0. The device's `/userdata/rustkvm/vision/` then holds
+`librknnrt.so` 2.5.0. The device's `/userdata/rkbmc/vision/` then holds
 `det_1920x448.rknn` (3.2 MB), `det_640x224.rknn` (2.5 MB), `rec_320.rknn`,
 `rec_640.rknn`, `rec_1280.rknn` (7.0-7.2 MB each), `ppocr_keys_v1.txt`,
 `librknnrt.so` (8.2 MB) and `LICENSE.librknnrt`, about 34 MB. Remove a
@@ -109,8 +109,8 @@ pinned), converts them with `rknn-toolkit2` 2.5.0 from PyPI, and fetches
 
 To try models without the app, cross-compile the example and run it on the
 device: `cargo +stage2 build -Z build-std=std,panic_abort --target
-aarch64-unknown-linux-gnu --release -p rkvm-vision --example ocr_image`, then
-`ocr_image /userdata/rustkvm/vision [--fast|--full] [--nv12] screen.png`
+aarch64-unknown-linux-gnu --release -p rkbmc-vision --example ocr_image`, then
+`ocr_image /userdata/rkbmc/vision [--fast|--full] [--nv12] screen.png`
 (`--nv12` reads the image through the same NV12 path as captured frames).
 
 ## Runtime and kernel
@@ -119,9 +119,9 @@ aarch64-unknown-linux-gnu --release -p rkvm-vision --example ocr_image`, then
   0.9.8 as a module and the firmware loads it at boot (`/dev/dri/renderD129`).
   No kernel change is needed.
 - **librknnrt**: loaded at run time with `dlopen` by
-  `crates/rkvm-vision/src/rknn.rs` (C types from
+  `crates/rkbmc-vision/src/rknn.rs` (C types from
   [`rknpu2-sys`](https://crates.io/crates/rknpu2-sys)), from
-  `/userdata/rustkvm/vision/librknnrt.so` or `/usr/lib/librknnrt.so`.
+  `/userdata/rkbmc/vision/librknnrt.so` or `/usr/lib/librknnrt.so`.
   Nothing links against it at build time, and it is not stored in this
   repository. `rknn_dup_context` is not used: in 2.5.0 duplicates of one
   model that run at the same time overwrite each other's outputs, so every

@@ -103,8 +103,7 @@ pub async fn developer_auth_middleware(
     }
 
     warn!("Developer authentication failed: invalid or missing Basic Auth");
-    res.headers_mut()
-        .insert("WWW-Authenticate", HeaderValue::from_static("Basic realm=\"RustKVM\""));
+    res.headers_mut().insert("WWW-Authenticate", HeaderValue::from_static("Basic realm=\"RKBMC\""));
     res.status_code(StatusCode::UNAUTHORIZED);
     res.render(Json(json!({"error": "Basic auth is required"})));
     ctrl.skip_rest();

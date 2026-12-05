@@ -202,7 +202,7 @@ pub async fn new_session(config: SessionConfig, session_id: String) -> anyhow::R
             ..Default::default()
         },
         "video".to_owned(),
-        "rustkvm-video".to_owned(),
+        "rkbmc-video".to_owned(),
     ));
 
     let audio_track = Arc::new(TrackLocalStaticSample::new(
@@ -214,7 +214,7 @@ pub async fn new_session(config: SessionConfig, session_id: String) -> anyhow::R
             ..Default::default()
         },
         "audio".to_owned(),
-        "rustkvm-audio".to_owned(),
+        "rkbmc-audio".to_owned(),
     ));
 
     info!("Created video and audio tracks");

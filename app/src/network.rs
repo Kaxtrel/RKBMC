@@ -10,11 +10,11 @@ pub mod easytier;
 pub mod settings;
 
 pub(crate) fn wol_interface() -> Option<String> {
-    std::env::var("RUSTKVM_WOL_INTERFACE").ok().filter(|name| !name.is_empty())
+    std::env::var("RKBMC_WOL_INTERFACE").ok().filter(|name| !name.is_empty())
 }
 
 pub fn spawn_wol_discovery() {
-    if std::env::var("RUSTKVM_WOL_DISCOVERY").as_deref() != Ok("1") {
+    if std::env::var("RKBMC_WOL_DISCOVERY").as_deref() != Ok("1") {
         return;
     }
     let Some(interface) = wol_interface() else { return };

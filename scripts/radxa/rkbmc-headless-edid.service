@@ -1,0 +1,15 @@
+[Unit]
+Description=Apply the headless Radxa display EDID
+Wants=sys-kernel-debug.mount
+After=sys-kernel-debug.mount
+Before=display-manager.service rkbmc-app.service
+StopWhenUnneeded=yes
+
+[Service]
+Type=oneshot
+ExecStart=/root/Work/rkbmc/runtime/scripts/apply-headless-edid.sh
+ExecStop=/root/Work/rkbmc/runtime/scripts/apply-headless-edid.sh stop
+RemainAfterExit=yes
+
+[Install]
+WantedBy=rkbmc-app.service

@@ -1,6 +1,6 @@
 use std::time::{Duration, Instant};
 
-use rustkvm::hardware::v4l2::{
+use rkbmc::hardware::v4l2::{
     DvTimings, RelockVerdict, RelockWatch, parse_bt_timings, parse_pix_format,
 };
 

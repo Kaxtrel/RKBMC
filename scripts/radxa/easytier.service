@@ -6,7 +6,7 @@ After=network-online.target
 [Service]
 WorkingDirectory=/userdata/easytier
 EnvironmentFile=/userdata/easytier/easytier.env
-ExecStart=/userdata/easytier/bin/easytier-core --ipv4 10.89.57.1/24 --hostname radxa --dev-name rkvm-et --listeners tcp://0.0.0.0:11010 udp://0.0.0.0:11010 --disable-upnp true --disable-ipv6 true --rpc-portal 127.0.0.1:15889
+ExecStart=/userdata/easytier/bin/easytier-core --ipv4 10.89.57.1/24 --hostname radxa --dev-name rkbmc-et --listeners tcp://0.0.0.0:11010 udp://0.0.0.0:11010 --disable-upnp true --disable-ipv6 true --rpc-portal 127.0.0.1:15889
 Restart=on-failure
 RestartSec=3
 StandardOutput=null

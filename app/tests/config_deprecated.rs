@@ -1,5 +1,5 @@
-use rustkvm::config::Config;
-use rustkvm::config::persistence::ConfigPersistence;
+use rkbmc::config::Config;
+use rkbmc::config::persistence::ConfigPersistence;
 
 async fn write_config(dir: &std::path::Path, extra: &str) -> ConfigPersistence {
     let path = dir.join("config.toml");

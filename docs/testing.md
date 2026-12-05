@@ -14,14 +14,14 @@ cargo +nightly test --workspace --locked
 cargo +nightly clippy --workspace --release --all-targets --locked -- -D warnings
 ```
 
-For frontend changes, run formatting, wasm32 Clippy and Trunk from `crates/rkvm-web`.
+For frontend changes, run formatting, wasm32 Clippy and Trunk from `crates/rkbmc-web`.
 See `.github/workflows/ci.yml` and `web.yml` for reproducible host check setup.
 Device application builds must use the ARM64 cross-compilation path in
 [building.md](building.md); host test binaries are not deployable device builds.
 
 Before a device deployment, build frontend assets, save the current executable and
 configuration privately, stop the application gracefully, install the new binary,
-and restart `rustkvm-app.service`. Check health, HDMI and Linux video, keyboard and
+and restart `rkbmc-app.service`. Check health, HDMI and Linux video, keyboard and
 mouse input, reconnects and idle behavior. Keep EasyTier independent.
 
 Performance checks should record resolution, source refresh rate, codec, audio

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Containerised build environment for RustKVM. Only Docker is required on the host.
+# Containerised build environment for RKBMC. Only Docker is required on the host.
 #
 #   scripts/devkit.sh buildkit [DIR]   build the RK3588 toolchain image from a Buildroot
 #                                      host dir (default /opt/rk3588-buildkit)
@@ -13,21 +13,21 @@
 #   scripts/devkit.sh firmware ARGS... run scripts/build-firmware.sh ARGS in that image
 #
 # Images (published copies are pulled; override to use your own):
-#   RUSTKVM_BUILDKIT_IMAGE  default ghcr.io/rust-kvm/rk3588-buildkit:20250527
-#   RUSTKVM_DEVKIT_IMAGE    default ghcr.io/rust-kvm/rustkvm-devkit:nightly-2026-06-14
-#   RUSTKVM_FIRMWARE_IMAGE  default rustkvm/firmware-builder:local
+#   RKBMC_BUILDKIT_IMAGE  default ghcr.io/rkbmc/rk3588-buildkit:20250527
+#   RKBMC_DEVKIT_IMAGE    default ghcr.io/rkbmc/rkbmc-devkit:nightly-2026-06-14
+#   RKBMC_FIRMWARE_IMAGE  default rkbmc/firmware-builder:local
 # Caches (cargo registry, trunk tools, Buildroot downloads, ccache):
-#   RUSTKVM_CACHE_DIR       default ~/.cache/rustkvm
-#   RUSTKVM_SDK_DIR         default ~/rustkvm-sdk/rk3588 (firmware SDK checkout, ~60 GB)
+#   RKBMC_CACHE_DIR       default ~/.cache/rkbmc
+#   RKBMC_SDK_DIR         default ~/rkbmc-sdk/rk3588 (firmware SDK checkout, ~60 GB)
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 # Bump the tags together with the SDK snapshot / RUST_NIGHTLY in ci/devkit/Dockerfile.
-BUILDKIT_IMAGE=${RUSTKVM_BUILDKIT_IMAGE:-ghcr.io/rust-kvm/rk3588-buildkit:20250527}
-DEVKIT_IMAGE=${RUSTKVM_DEVKIT_IMAGE:-ghcr.io/rust-kvm/rustkvm-devkit:nightly-2026-06-14}
-FIRMWARE_IMAGE=${RUSTKVM_FIRMWARE_IMAGE:-rustkvm/firmware-builder:local}
-CACHE=${RUSTKVM_CACHE_DIR:-$HOME/.cache/rustkvm}
-SDK=${RUSTKVM_SDK_DIR:-$HOME/rustkvm-sdk/rk3588}
+BUILDKIT_IMAGE=${RKBMC_BUILDKIT_IMAGE:-ghcr.io/rkbmc/rk3588-buildkit:20250527}
+DEVKIT_IMAGE=${RKBMC_DEVKIT_IMAGE:-ghcr.io/rkbmc/rkbmc-devkit:nightly-2026-06-14}
+FIRMWARE_IMAGE=${RKBMC_FIRMWARE_IMAGE:-rkbmc/firmware-builder:local}
+CACHE=${RKBMC_CACHE_DIR:-$HOME/.cache/rkbmc}
+SDK=${RKBMC_SDK_DIR:-$HOME/rkbmc-sdk/rk3588}
 
 have_image() { docker image inspect "$1" >/dev/null 2>&1; }
 
@@ -50,7 +50,7 @@ cmd_buildkit() {
     if [ ! -x "$dir/bin/aarch64-buildroot-linux-gnu-gcc" ]; then
         echo "error: $dir is not a Buildroot host dir (no bin/aarch64-buildroot-linux-gnu-gcc)" >&2
         echo "Build the firmware once (scripts/devkit.sh firmware) and pass" >&2
-        echo "  \$RUSTKVM_SDK_DIR/buildroot/output/rockchip_rk3588/host" >&2
+        echo "  \$RKBMC_SDK_DIR/buildroot/output/rockchip_rk3588/host" >&2
         exit 1
     fi
     docker buildx build --load "${BUILD_PROXY[@]}" --build-context "rk3588-buildkit=$dir" \
@@ -100,8 +100,8 @@ cmd_firmware() {
     # --privileged and the host /dev: the SDK packs SD/eMMC images through loop
     # devices, and only the host creates the loopNpM partition nodes.
     docker run --rm "${TTY[@]}" --privileged -v /dev:/dev \
-        -e RUSTKVM_SDK_DIR=/sdk -e BR2_DL_DIR=/cache/dl \
-        -e RUSTKVM_ROOT_PASSWORD -e FW_VERSION -e BOARD_MK -e REPO_DEPTH \
+        -e RKBMC_SDK_DIR=/sdk -e BR2_DL_DIR=/cache/dl \
+        -e RKBMC_ROOT_PASSWORD -e FW_VERSION -e BOARD_MK -e REPO_DEPTH \
         -v "$ROOT:/work" -v "$SDK:/sdk" -v "$CACHE:/cache" \
         -v "$CACHE/ccache:/home/builder/.buildroot-ccache" \
         -w /work --network host "${RUN_PROXY[@]}" \

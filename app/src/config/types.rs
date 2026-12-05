@@ -82,7 +82,7 @@ impl Default for UsbConfig {
             vendor_id: "0x1d6b".to_string(),
             product_id: "0x0104".to_string(),
             serial_number: String::new(),
-            manufacturer: "RustKVM".to_string(),
+            manufacturer: "RKBMC".to_string(),
             product: "USB Emulation Device".to_string(),
         }
     }
@@ -170,10 +170,10 @@ impl Default for NetworkConfig {
 }
 
 fn default_cloud_url() -> String {
-    "https://api.rustkvm.com".to_string()
+    "https://api.rkbmc.com".to_string()
 }
 fn default_cloud_app_url() -> String {
-    "https://app.rustkvm.com".to_string()
+    "https://app.rkbmc.com".to_string()
 }
 fn default_log_level() -> String {
     "INFO".to_string()
@@ -216,7 +216,7 @@ pub struct Config {
     #[serde(alias = "localAuthMode")]
     pub local_auth_mode: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub control_mode: Option<rkvm_proto::remote::ControlMode>,
+    pub control_mode: Option<rkbmc_proto::remote::ControlMode>,
     pub local_loopback_only: bool,
     pub keyboard_layout: String,
     #[serde(skip_serializing_if = "Option::is_none", alias = "hdmi_edid_string")]

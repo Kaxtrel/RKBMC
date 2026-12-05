@@ -1,4 +1,4 @@
-use rustkvm::api::handlers::hid::normalize_keyboard_layout;
+use rkbmc::api::handlers::hid::normalize_keyboard_layout;
 
 #[test]
 fn short_codes_pass_through() {

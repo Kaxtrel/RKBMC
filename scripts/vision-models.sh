@@ -3,7 +3,7 @@
 # for the RK3588 NPU, the character dictionary and Rockchip's librknnrt.
 # Needs an x86_64 Linux host with Python 3.10-3.12 (rknn-toolkit2 has no
 # wheels for newer Pythons). Install with: scp -O out/vision/* to
-# /userdata/rustkvm/vision/ on the device (see docs/vision.md).
+# /userdata/rkbmc/vision/ on the device (see docs/vision.md).
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)

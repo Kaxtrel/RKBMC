@@ -1,6 +1,6 @@
 # Customizing your build
 
-How to ship RustKVM under your own name: device hostname, the name in the web UI, USB
+How to ship RKBMC under your own name: device hostname, the name in the web UI, USB
 descriptors, the firmware version label and your own build images. Build everything with
 the devkit first ([building.md](building.md)); each change below is followed by the same
 two commands:
@@ -12,9 +12,9 @@ FW_VERSION=<your version> scripts/devkit.sh firmware   # only if you ship firmwa
 
 ## Per device, no rebuild
 
-`/userdata/rustkvm/config.toml` on the device overrides the built-in defaults. Edit it
-over SSH (enable it under Access & security → SSH access, see [getting-started.md](getting-started.md#3-deploy-rustkvm))
-and restart with `/etc/init.d/S99rustkvm restart`.
+`/userdata/rkbmc/config.toml` on the device overrides the built-in defaults. Edit it
+over SSH (enable it under Access & security → SSH access, see [getting-started.md](getting-started.md#3-deploy-rkbmc))
+and restart with `/etc/init.d/S99rkbmc restart`.
 
 ```toml
 [network_config]
@@ -28,18 +28,18 @@ manufacturer = "MyKVM"
 product = "MyKVM USB Emulation Device"
 ```
 
-`rustkvm_app --help` lists every runtime flag; each also reads a `RUSTKVM_*` environment
-variable (for example `--mdns-hostname` / `RUSTKVM_MDNS_HOSTNAME`). The firmware starts
-the app from `/etc/init.d/S99rustkvm` with only `--log-file`, so to change a flag for every unit
+`rkbmc_app --help` lists every runtime flag; each also reads a `RKBMC_*` environment
+variable (for example `--mdns-hostname` / `RKBMC_MDNS_HOSTNAME`). The firmware starts
+the app from `/etc/init.d/S99rkbmc` with only `--log-file`, so to change a flag for every unit
 change the default in the source instead.
 
 ## Built-in defaults (rebuild the app)
 
 | What | Where |
 | --- | --- |
-| mDNS name (`rustkvm.local`) and fallback hostname | `default_value` of `mdns_hostname` in `app/src/cli.rs` |
-| Browser tab title | `<title>` in `crates/rkvm-web/index.html` |
-| Name in the sidebar, login card and page header | `"rustkvm"` strings in `crates/rkvm-web/src/shell/sidebar.rs` and `crates/rkvm-web/src/app.rs` |
+| mDNS name (`rkbmc.local`) and fallback hostname | `default_value` of `mdns_hostname` in `app/src/cli.rs` |
+| Browser tab title | `<title>` in `crates/rkbmc-web/index.html` |
+| Name in the sidebar, login card and page header | `"rkbmc"` strings in `crates/rkbmc-web/src/shell/sidebar.rs` and `crates/rkbmc-web/src/app.rs` |
 | USB manufacturer, product, VID/PID | `impl Default for UsbConfig` in `app/src/config/types.rs` |
 | Virtual media SCSI inquiry string | `inquiry_string` in `app/src/hardware/usb/gadget.rs` |
 | MQTT base topic and Home Assistant device | `app/src/mqtt/types.rs`, `app/src/mqtt/discovery.rs` |
@@ -54,23 +54,23 @@ both together if you rename it.
 
 | What | How |
 | --- | --- |
-| Version label (`/etc/rustkvm-release`, Settings → About, image file names) | `FW_VERSION=...` on the `firmware` command |
-| Root password on the serial console | `RUSTKVM_ROOT_PASSWORD='<crypt hash>'` (`mkpasswd -m sha-512`); unset disables root password login. Keep it out of the repository. |
+| Version label (`/etc/rkbmc-release`, Settings → About, image file names) | `FW_VERSION=...` on the `firmware` command |
+| Root password on the serial console | `RKBMC_ROOT_PASSWORD='<crypt hash>'` (`mkpasswd -m sha-512`); unset disables root password login. Keep it out of the repository. |
 | Files in the root filesystem | `os/rk3588/rootfs-overlay/` |
 | Kernel, Buildroot or board changes | patches under `os/rk3588/patches/`, see [`os/rk3588/README.md`](../os/rk3588/README.md) |
 
-The image files are always named `rustkvm-rk3588-<FW_VERSION>-*.img.gz`; rename them
+The image files are always named `rkbmc-rk3588-<FW_VERSION>-*.img.gz`; rename them
 after `collect` if you need another prefix.
 
 ## Your own build images
 
-The devkit pulls `ghcr.io/rust-kvm/*` images anonymously. To build and host your own
+The devkit pulls `ghcr.io/rkbmc/*` images anonymously. To build and host your own
 (after changing `ci/devkit/Dockerfile` or the toolchain), point the scripts at your
 registry and push:
 
 ```bash
-export RUSTKVM_BUILDKIT_IMAGE=ghcr.io/<you>/rk3588-buildkit:<tag>
-export RUSTKVM_DEVKIT_IMAGE=ghcr.io/<you>/rustkvm-devkit:<tag>
+export RKBMC_BUILDKIT_IMAGE=ghcr.io/<you>/rk3588-buildkit:<tag>
+export RKBMC_DEVKIT_IMAGE=ghcr.io/<you>/rkbmc-devkit:<tag>
 scripts/devkit.sh image          # builds the devkit on top of the buildkit image
 docker login ghcr.io             # with your own token, never committed
 scripts/devkit.sh push

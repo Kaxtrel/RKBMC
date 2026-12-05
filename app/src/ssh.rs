@@ -3,7 +3,7 @@ use std::path::Path;
 use std::process::{Output, Stdio};
 
 use anyhow::{Context, Result, bail};
-use rkvm_proto::network::SshState;
+use rkbmc_proto::network::SshState;
 use tokio::fs;
 use tokio::io::AsyncWriteExt;
 use tokio::process::Command;

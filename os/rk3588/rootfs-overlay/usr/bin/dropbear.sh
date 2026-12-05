@@ -1,6 +1,6 @@
 #!/bin/sh
 
-if [ -f "/userdata/rustkvm/devmode.enable" ]; then
+if [ -f "/userdata/rkbmc/devmode.enable" ]; then
 	mkdir -p /userdata/dropbear/etc
 	mkdir -p /userdata/dropbear/.ssh
 	ln -sf /userdata/dropbear/etc /etc/dropbear

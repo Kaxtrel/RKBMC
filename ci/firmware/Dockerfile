@@ -34,7 +34,7 @@ RUN groupadd -g "${GID}" builder \
     && useradd -m -s /bin/bash -u "${UID}" -g "${GID}" builder \
     && echo 'builder ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/builder \
     && git config --system --add safe.directory '*' \
-    && git config --system user.name "RustKVM firmware build" \
+    && git config --system user.name "RKBMC firmware build" \
     && git config --system user.email "build@localhost"
 
 USER builder

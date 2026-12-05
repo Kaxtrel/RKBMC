@@ -32,11 +32,11 @@ fn audio_bitrate_in_range(s: &str) -> Result<i32, String> {
 
 #[derive(Parser, Debug)]
 #[command(
-    name = "rustkvm",
+    name = "rkbmc",
     version,
     author,
     about,
-    long_about = "RustKVM provides KVM-over-IP functionality with hardware-accelerated video encoding \
+    long_about = "RKBMC provides KVM-over-IP functionality with hardware-accelerated video encoding \
                   using Rockchip MPP on RK3588 platforms. Supports H.264/H.265 encoding with WebRTC streaming."
 )]
 pub struct Cli {
@@ -58,11 +58,11 @@ pub struct Cli {
         value_name = "QUALITY",
         default_value = "1.0",
         value_parser = quality_in_range,
-        env = "RUSTKVM_QUALITY"
+        env = "RKBMC_QUALITY"
     )]
     pub quality: f32,
 
-    #[arg(long, short = 'c', value_name = "FILE", env = "RUSTKVM_CONFIG")]
+    #[arg(long, short = 'c', value_name = "FILE", env = "RKBMC_CONFIG")]
     pub config: Option<PathBuf>,
 
     #[arg(long)]
@@ -138,59 +138,54 @@ pub enum DesktopCapture {
 #[command(next_help_heading = "Video Options")]
 pub struct VideoArgs {
     /// Select the initial video and keyboard/mouse target.
-    #[arg(long, value_enum, default_value = "hdmi", env = "RUSTKVM_CONTROL_MODE")]
+    #[arg(long, value_enum, default_value = "hdmi", env = "RKBMC_CONTROL_MODE")]
     pub control_mode: ControlModeArg,
 
     /// Display for the optional X11 capture backend (unused by KMS and uinput).
-    #[arg(long, default_value = ":0", env = "RUSTKVM_DESKTOP_DISPLAY")]
+    #[arg(long, default_value = ":0", env = "RKBMC_DESKTOP_DISPLAY")]
     pub desktop_display: String,
 
     /// Desktop capture backend. Auto falls back to X11 if KMS is unavailable.
-    #[arg(long, value_enum, default_value = "kms", env = "RUSTKVM_DESKTOP_CAPTURE")]
+    #[arg(long, value_enum, default_value = "kms", env = "RKBMC_DESKTOP_CAPTURE")]
     pub desktop_capture: DesktopCapture,
 
     /// DRM device to inspect for KMS desktop capture (one active output only).
-    #[arg(long, default_value = "/dev/dri/card0", env = "RUSTKVM_DESKTOP_DRM_DEVICE")]
+    #[arg(long, default_value = "/dev/dri/card0", env = "RKBMC_DESKTOP_DRM_DEVICE")]
     pub desktop_drm_device: String,
 
     /// Desktop video FPS limit. Defaults to the general video FPS limit.
-    #[arg(long, env = "RUSTKVM_DESKTOP_FPS", value_parser = clap::value_parser!(u32).range(1..=240))]
+    #[arg(long, env = "RKBMC_DESKTOP_FPS", value_parser = clap::value_parser!(u32).range(1..=240))]
     pub desktop_fps: Option<u32>,
 
-    #[arg(
-        long,
-        value_name = "DEVICE",
-        default_value = "/dev/video0",
-        env = "RUSTKVM_VIDEO_DEVICE"
-    )]
+    #[arg(long, value_name = "DEVICE", default_value = "/dev/video0", env = "RKBMC_VIDEO_DEVICE")]
     pub video_device: String,
 
     /// Use a live test pattern as the video source.
-    #[arg(long, env = "RUSTKVM_VIDEO_TEST_PATTERN")]
+    #[arg(long, env = "RKBMC_VIDEO_TEST_PATTERN")]
     pub video_test_pattern: bool,
 
-    #[arg(long, value_name = "ENCODER", default_value = "h264", env = "RUSTKVM_VIDEO_ENCODER")]
+    #[arg(long, value_name = "ENCODER", default_value = "h264", env = "RKBMC_VIDEO_ENCODER")]
     pub video_encoder: VideoEncoder,
 
-    #[arg(long, value_name = "BPS", default_value = "20000000", env = "RUSTKVM_VIDEO_BITRATE")]
+    #[arg(long, value_name = "BPS", default_value = "20000000", env = "RKBMC_VIDEO_BITRATE")]
     pub video_bitrate: u32,
 
-    #[arg(long, value_name = "BPS", default_value = "60000000", env = "RUSTKVM_VIDEO_MAX_BITRATE")]
+    #[arg(long, value_name = "BPS", default_value = "60000000", env = "RKBMC_VIDEO_MAX_BITRATE")]
     pub video_max_bitrate: u32,
 
-    #[arg(long, value_name = "MODE", default_value = "vbr", env = "RUSTKVM_VIDEO_RC_MODE")]
+    #[arg(long, value_name = "MODE", default_value = "vbr", env = "RKBMC_VIDEO_RC_MODE")]
     pub video_rc_mode: RateControlMode,
 
-    #[arg(long, value_name = "FRAMES", allow_hyphen_values = true, env = "RUSTKVM_VIDEO_GOP")]
+    #[arg(long, value_name = "FRAMES", allow_hyphen_values = true, env = "RKBMC_VIDEO_GOP")]
     pub video_gop: Option<i32>,
 
-    #[arg(long, value_name = "LEVEL", default_value = "5.2", env = "RUSTKVM_VIDEO_LEVEL")]
+    #[arg(long, value_name = "LEVEL", default_value = "5.2", env = "RKBMC_VIDEO_LEVEL")]
     pub video_level: String,
 
-    #[arg(long, value_name = "PROFILE", env = "RUSTKVM_VIDEO_PROFILE")]
+    #[arg(long, value_name = "PROFILE", env = "RKBMC_VIDEO_PROFILE")]
     pub video_profile: Option<String>,
 
-    #[arg(long, value_name = "FPS", default_value = "60", env = "RUSTKVM_VIDEO_FPS")]
+    #[arg(long, value_name = "FPS", default_value = "60", env = "RKBMC_VIDEO_FPS")]
     pub video_fps: u32,
 }
 
@@ -200,7 +195,7 @@ pub enum ControlModeArg {
     Desktop,
 }
 
-impl From<ControlModeArg> for rkvm_proto::remote::ControlMode {
+impl From<ControlModeArg> for rkbmc_proto::remote::ControlMode {
     fn from(value: ControlModeArg) -> Self {
         match value {
             ControlModeArg::Hdmi => Self::Hdmi,
@@ -212,14 +207,14 @@ impl From<ControlModeArg> for rkvm_proto::remote::ControlMode {
 #[derive(Parser, Debug)]
 #[command(next_help_heading = "Audio Options")]
 pub struct AudioArgs {
-    #[arg(long, value_name = "DEVICE", default_value = "hw:0,0", env = "RUSTKVM_AUDIO_DEVICE")]
+    #[arg(long, value_name = "DEVICE", default_value = "hw:0,0", env = "RKBMC_AUDIO_DEVICE")]
     pub audio_device: String,
 
     /// PulseAudio or PipeWire-Pulse server for capturing Linux desktop playback.
-    #[arg(long, value_name = "SERVER", env = "RUSTKVM_DESKTOP_AUDIO_SERVER")]
+    #[arg(long, value_name = "SERVER", env = "RKBMC_DESKTOP_AUDIO_SERVER")]
     pub desktop_audio_server: Option<String>,
 
-    #[arg(long, value_name = "HZ", default_value = "48000", env = "RUSTKVM_AUDIO_SAMPLE_RATE")]
+    #[arg(long, value_name = "HZ", default_value = "48000", env = "RKBMC_AUDIO_SAMPLE_RATE")]
     pub audio_sample_rate: u32,
 
     #[arg(
@@ -227,7 +222,7 @@ pub struct AudioArgs {
         value_name = "COUNT",
         default_value = "2",
         value_parser = audio_channels_in_range,
-        env = "RUSTKVM_AUDIO_CHANNELS"
+        env = "RKBMC_AUDIO_CHANNELS"
     )]
     pub audio_channels: u32,
 
@@ -236,7 +231,7 @@ pub struct AudioArgs {
         value_name = "BPS",
         default_value = "64000",
         value_parser = audio_bitrate_in_range,
-        env = "RUSTKVM_AUDIO_BITRATE"
+        env = "RKBMC_AUDIO_BITRATE"
     )]
     pub audio_bitrate: i32,
 }
@@ -244,23 +239,23 @@ pub struct AudioArgs {
 #[derive(Parser, Debug)]
 #[command(next_help_heading = "Network Options")]
 pub struct NetworkArgs {
-    #[arg(long, value_name = "ADDR", default_value = "0.0.0.0:80", env = "RUSTKVM_HTTP_ADDR")]
+    #[arg(long, value_name = "ADDR", default_value = "0.0.0.0:80", env = "RKBMC_HTTP_ADDR")]
     pub http_addr: SocketAddr,
 
-    #[arg(long, value_name = "ADDR", default_value = "0.0.0.0:443", env = "RUSTKVM_HTTPS_ADDR")]
+    #[arg(long, value_name = "ADDR", default_value = "0.0.0.0:443", env = "RKBMC_HTTPS_ADDR")]
     pub https_addr: SocketAddr,
 
     /// Device EasyTier address used for WebRTC connections opened through it.
-    #[arg(long, value_name = "IP", env = "RUSTKVM_EASYTIER_IP")]
+    #[arg(long, value_name = "IP", env = "RKBMC_EASYTIER_IP")]
     pub easytier_ip: Option<IpAddr>,
 
-    #[arg(long, value_name = "HOSTNAME", default_value = "rustkvm", env = "RUSTKVM_MDNS_HOSTNAME")]
+    #[arg(long, value_name = "HOSTNAME", default_value = "rkbmc", env = "RKBMC_MDNS_HOSTNAME")]
     pub mdns_hostname: String,
 
-    #[arg(long, env = "RUSTKVM_MDNS_DISABLE")]
+    #[arg(long, env = "RKBMC_MDNS_DISABLE")]
     pub mdns_disable: bool,
 
-    #[arg(long, env = "RUSTKVM_CLOUD_DISABLE")]
+    #[arg(long, env = "RKBMC_CLOUD_DISABLE")]
     pub cloud_disable: bool,
 }
 
@@ -270,13 +265,13 @@ pub struct LoggingArgs {
     #[arg(long, short = 'v', value_name = "LEVEL", default_value = "info", env = "RUST_LOG")]
     pub log_level: String,
 
-    #[arg(long, env = "RUSTKVM_LOG_JSON")]
+    #[arg(long, env = "RKBMC_LOG_JSON")]
     pub log_json: bool,
 
-    #[arg(long, env = "RUSTKVM_LOG_NO_COLOR")]
+    #[arg(long, env = "RKBMC_LOG_NO_COLOR")]
     pub log_no_color: bool,
 
-    #[arg(long, value_name = "FILE", env = "RUSTKVM_LOG_FILE")]
+    #[arg(long, value_name = "FILE", env = "RKBMC_LOG_FILE")]
     pub log_file: Option<PathBuf>,
 }
 
@@ -333,7 +328,7 @@ impl Cli {
             } else {
                 format!("{}.local", self.network.mdns_hostname)
             },
-            "rustkvm configuration"
+            "rkbmc configuration"
         );
     }
 }

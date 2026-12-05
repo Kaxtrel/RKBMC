@@ -1,5 +1,5 @@
-use rustkvm::api::{JsonRpcProcessor, default_registry};
-use rustkvm::observability::health::{HealthStatus, health_report};
+use rkbmc::api::{JsonRpcProcessor, default_registry};
+use rkbmc::observability::health::{HealthStatus, health_report};
 use serde_json::json;
 
 #[tokio::test]

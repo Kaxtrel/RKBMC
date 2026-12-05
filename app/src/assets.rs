@@ -1,7 +1,7 @@
 use rust_embed::RustEmbed;
 
 #[derive(RustEmbed)]
-#[folder = "../crates/rkvm-web/dist"]
+#[folder = "../crates/rkbmc-web/dist"]
 pub struct ClientAssets;
 #[derive(RustEmbed)]
 #[folder = "../assets/images"]

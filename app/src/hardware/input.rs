@@ -3,7 +3,7 @@ use std::time::Duration;
 
 use anyhow::{Result, ensure};
 use parking_lot::{Mutex, RwLock};
-use rkvm_proto::remote::ControlMode;
+use rkbmc_proto::remote::ControlMode;
 
 use super::uinput::DesktopInput;
 use super::usb;

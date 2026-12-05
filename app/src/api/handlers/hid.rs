@@ -1,6 +1,6 @@
 use anyhow::{Result, anyhow};
 use parking_lot::RwLock;
-use rkvm_proto::keymap;
+use rkbmc_proto::keymap;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use tracing::info;

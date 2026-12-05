@@ -8,8 +8,8 @@ with systemd services. For first installation, follow
 
 ```bash
 systemctl start easytier
-rustkvm start
-rustkvm status
+rkbmc start
+rkbmc status
 ```
 
 Open the configured address from the control machine. The tested installation uses
@@ -23,26 +23,26 @@ The mouse-mode setting is under Keyboard & mouse; Settings is at the top right.
 ## Manage services
 
 ```bash
-rustkvm stop
-rustkvm restart
-rustkvm enable
-rustkvm disable
+rkbmc stop
+rkbmc restart
+rkbmc enable
+rkbmc disable
 systemctl status easytier
 systemctl restart easytier
 ```
 
 EasyTier is managed independently. The headless EDID service, when enabled under
-RustKVM, is brought up for the application and released when it stops. It does
+RKBMC, is brought up for the application and released when it stops. It does
 not stop the desktop session. USB kernel modules load from the app service.
 
 ## Files and checks
 
-- Source: `/root/Work/rustkvm/`
-- Executable: `/root/Work/rustkvm/build/rustkvm_app`
-- Configuration/models: `/root/Work/rustkvm/runtime/`
-- Compatibility data path: `/userdata/rustkvm` → `runtime/`
+- Source: `/root/Work/rkbmc/`
+- Executable: `/root/Work/rkbmc/build/rkbmc_app`
+- Configuration/models: `/root/Work/rkbmc/runtime/`
+- Compatibility data path: `/userdata/rkbmc` → `runtime/`
 - Independent networking: `/userdata/easytier/`
-- Logs: `journalctl -u rustkvm-app`
+- Logs: `journalctl -u rkbmc-app`
 - Local health: `http://127.0.0.1:8000/device/health`
 
 See [runtime layout](radxa-runtime-layout.md), [Linux desktop](linux-desktop.md),

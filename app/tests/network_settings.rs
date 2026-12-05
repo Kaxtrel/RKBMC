@@ -1,5 +1,5 @@
-use rkvm_proto::network::NetworkSettings;
-use rustkvm::network::settings::validate_settings;
+use rkbmc::network::settings::validate_settings;
+use rkbmc_proto::network::NetworkSettings;
 
 fn settings() -> NetworkSettings {
     NetworkSettings {

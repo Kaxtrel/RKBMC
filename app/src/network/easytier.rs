@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, ensure};
-use rkvm_proto::network::EasyTierStatus;
+use rkbmc_proto::network::EasyTierStatus;
 use serde::Deserialize;
 use tokio::process::Command;
 use tokio::time::{Duration, timeout};
@@ -13,14 +13,14 @@ struct NodeInfo {
 }
 
 pub(crate) async fn get_status() -> Result<EasyTierStatus> {
-    let cli = std::env::var_os("RUSTKVM_EASYTIER_CLI").map(PathBuf::from).unwrap_or_else(|| {
+    let cli = std::env::var_os("RKBMC_EASYTIER_CLI").map(PathBuf::from).unwrap_or_else(|| {
         std::env::current_exe()
             .ok()
             .and_then(|path| path.parent().map(|parent| parent.join("easytier-cli")))
             .filter(|path| path.is_file())
             .unwrap_or_else(|| PathBuf::from("easytier-cli"))
     });
-    let portal = std::env::var("RUSTKVM_EASYTIER_RPC_PORTAL")
+    let portal = std::env::var("RKBMC_EASYTIER_RPC_PORTAL")
         .unwrap_or_else(|_| "127.0.0.1:15888".to_string());
     read_status(&cli, &portal).await
 }

@@ -44,7 +44,7 @@ impl DesktopInput {
         let keys = AttributeSet::from_iter((1..=255).filter_map(hid_to_linux_keycode).map(KeyCode));
         let keyboard = VirtualDevice::builder()
             .context("open /dev/uinput for keyboard")?
-            .name("RustKVM keyboard")
+            .name("RKBMC keyboard")
             .with_keys(&keys)?
             .build()
             .context("create uinput keyboard")?;
@@ -54,7 +54,7 @@ impl DesktopInput {
         let axis = AbsInfo::new(0, 0, 32767, 0, 0, 0);
         let absolute = VirtualDevice::builder()
             .context("open /dev/uinput for absolute pointer")?
-            .name("RustKVM absolute pointer")
+            .name("RKBMC absolute pointer")
             .with_keys(&buttons)?
             .with_properties(&properties)?
             .with_relative_axes(&wheel)?
@@ -64,7 +64,7 @@ impl DesktopInput {
             .context("create uinput absolute pointer")?;
         let relative = VirtualDevice::builder()
             .context("open /dev/uinput for relative pointer")?
-            .name("RustKVM relative pointer")
+            .name("RKBMC relative pointer")
             .with_keys(&buttons)?
             .with_relative_axes(&AttributeSet::from_iter([
                 RelativeAxisCode::REL_X,

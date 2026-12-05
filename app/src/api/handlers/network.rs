@@ -1,12 +1,12 @@
 use anyhow::{Result, anyhow};
-pub use rkvm_proto::network::NetworkSettingsParams;
+pub use rkbmc_proto::network::NetworkSettingsParams;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use tracing::info;
 
 use crate::cloud::types::{CloudConnectionState, CloudState};
 
-pub async fn get_network_settings() -> Result<rkvm_proto::network::NetworkSettings> {
+pub async fn get_network_settings() -> Result<rkbmc_proto::network::NetworkSettings> {
     crate::network::settings::get_settings().await
 }
 
@@ -81,7 +81,7 @@ pub async fn send_wol_magic_packet(params: SendWOLMagicPacketParams) -> Result<V
     };
     let broadcast_ip = params.broadcast_ip.as_deref();
     let interface = broadcast_ip.is_none().then(crate::network::wol_interface).flatten();
-    rkvm_net::wol::send_magic_packet(&mac_address, broadcast_ip, interface.as_deref()).await?;
+    rkbmc_net::wol::send_magic_packet(&mac_address, broadcast_ip, interface.as_deref()).await?;
     Ok(Value::Null)
 }
 
@@ -187,6 +187,6 @@ pub async fn set_cloud_url(params: CloudUrlParams) -> Result<Value> {
     Ok(Value::Null)
 }
 
-pub async fn get_easytier_status() -> Result<rkvm_proto::network::EasyTierStatus> {
+pub async fn get_easytier_status() -> Result<rkbmc_proto::network::EasyTierStatus> {
     crate::network::easytier::get_status().await
 }

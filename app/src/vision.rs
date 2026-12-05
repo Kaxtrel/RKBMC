@@ -7,14 +7,14 @@ use gstreamer as gst;
 use gstreamer_video as gst_video;
 use gstreamer_video::VideoFrameExt;
 use once_cell::sync::Lazy;
-use rkvm_vision::signature::{fingerprint, grid_changed, luma_grid};
-use rkvm_vision::{Detail, Engine, Nv12Frame, OcrOptions, OcrResult, Rect, Timings};
+use rkbmc_vision::signature::{fingerprint, grid_changed, luma_grid};
+use rkbmc_vision::{Detail, Engine, Nv12Frame, OcrOptions, OcrResult, Rect, Timings};
 use serde::{Deserialize, Serialize};
 use tokio::sync::Mutex;
 use tokio::time::Instant;
 
 /// Models, dictionary and (optionally) `librknnrt.so`; see docs/vision.md.
-pub const MODEL_DIR: &str = "/userdata/rustkvm/vision";
+pub const MODEL_DIR: &str = "/userdata/rkbmc/vision";
 
 const STABLE_GRID: (usize, usize) = (32, 18);
 /// A caret blinking in one cell moves its mean by about 1.

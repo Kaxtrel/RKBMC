@@ -10,11 +10,11 @@ struct Target {
 }
 
 fn target() -> Option<Target> {
-    let base = std::env::var("RKVM_DEVICE_URL").ok().filter(|u| !u.is_empty())?;
+    let base = std::env::var("RKBMC_DEVICE_URL").ok().filter(|u| !u.is_empty())?;
     Some(Target {
         base: base.trim_end_matches('/').to_owned(),
-        token: std::env::var("RKVM_DEVICE_TOKEN").ok().filter(|t| !t.is_empty()),
-        require_healthy: std::env::var("RKVM_REQUIRE_HEALTHY").is_ok_and(|v| v == "1"),
+        token: std::env::var("RKBMC_DEVICE_TOKEN").ok().filter(|t| !t.is_empty()),
+        require_healthy: std::env::var("RKBMC_REQUIRE_HEALTHY").is_ok_and(|v| v == "1"),
     })
 }
 
@@ -40,7 +40,7 @@ fn authed(
 #[test]
 fn unauthenticated_surface_is_locked_down() {
     let Some(t) = target() else {
-        eprintln!("RKVM_DEVICE_URL not set; skipping live device probe");
+        eprintln!("RKBMC_DEVICE_URL not set; skipping live device probe");
         return;
     };
     let http = client();
@@ -50,7 +50,7 @@ fn unauthenticated_surface_is_locked_down() {
     assert!(status.get("isSetup").is_some(), "{status}");
 
     let metrics = http.get(format!("{}/metrics", t.base)).send().unwrap().text().unwrap();
-    assert!(metrics.contains("rustkvm_app_info"), "metrics lack build info");
+    assert!(metrics.contains("rkbmc_app_info"), "metrics lack build info");
 
     if t.token.is_some() {
         for path in ["/device/health", "/device/screenshot"] {
@@ -66,11 +66,11 @@ fn unauthenticated_surface_is_locked_down() {
 #[test]
 fn authenticated_api_contract_holds() {
     let Some(t) = target() else {
-        eprintln!("RKVM_DEVICE_URL not set; skipping live device probe");
+        eprintln!("RKBMC_DEVICE_URL not set; skipping live device probe");
         return;
     };
     if t.token.is_none() {
-        eprintln!("RKVM_DEVICE_TOKEN not set; skipping authenticated probe");
+        eprintln!("RKBMC_DEVICE_TOKEN not set; skipping authenticated probe");
         return;
     }
     let http = client();

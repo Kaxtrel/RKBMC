@@ -1,6 +1,6 @@
 use std::time::{Duration, Instant};
 
-use rustkvm::pipeline::OverrunWindow;
+use rkbmc::pipeline::OverrunWindow;
 
 #[test]
 fn a_burst_within_the_window_asks_for_a_restart() {

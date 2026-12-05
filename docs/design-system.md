@@ -1,8 +1,8 @@
-# rustkvm web UI design system
+# rkbmc web UI design system
 
 The web UI follows the layout and visual language of Claude Desktop: a quiet,
 warm, low-contrast frame around the one thing that matters, the remote screen.
-This document is the rule book. Any change to `crates/rkvm-web` follows it; if
+This document is the rule book. Any change to `crates/rkbmc-web` follows it; if
 a change needs something it does not cover, extend this file in the same PR.
 
 Sources: the Claude Desktop design kit in Figma (colors, type, borders, buttons,
@@ -95,7 +95,7 @@ SC`), monospace `JetBrains Mono` stack.
 
 Light is the default palette; `:root[data-theme="dark"]` swaps it. An inline
 script in `index.html` sets `data-theme` before first paint from the saved
-choice (`localStorage["rkvm.theme"]`) or the OS setting, and follows OS changes
+choice (`localStorage["rkbmc.theme"]`) or the OS setting, and follows OS changes
 until the user picks one. `src/theme.rs` applies the choice from Settings → General.
 
 ## Layout

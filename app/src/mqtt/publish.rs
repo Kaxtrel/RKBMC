@@ -113,7 +113,7 @@ impl MqttManager {
                     "virtual_media",
                     HaDiscoveryPayload {
                         name: "Virtual Media".to_string(),
-                        unique_id: format!("rustkvm_{}_virtual_media", self.device_id),
+                        unique_id: format!("rkbmc_{}_virtual_media", self.device_id),
                         state_topic: Some(self.topic(&["virtual_media", "state"])),
                         command_topic: Some(self.topic(&["virtual_media", "set"])),
                         value_template: Some("{{ value_json.mounted_image }}".to_string()),

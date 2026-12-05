@@ -41,7 +41,7 @@ pub async fn rpc_set_mqtt_settings(mut settings: MqttConfig) -> Result<()> {
         settings.port = 1883;
     }
     if settings.base_topic.is_empty() {
-        settings.base_topic = "rustkvm".to_string();
+        settings.base_topic = "rkbmc".to_string();
     }
     validate_base_topic(&settings.base_topic)?;
 
@@ -104,7 +104,7 @@ pub async fn rpc_test_mqtt_connection(settings: MqttConfig) -> Result<MqttTestRe
     }
 
     let port = if test_settings.port == 0 { 1883 } else { test_settings.port };
-    let client_id = format!("rustkvm-{}-test", get_device_id());
+    let client_id = format!("rkbmc-{}-test", get_device_id());
     let test_timeout = Duration::from_secs(TEST_MQTT_CONNECTION_TIMEOUT);
 
     let mut mqtt_options = rumqttc::MqttOptions::new(&client_id, &test_settings.broker, port);
@@ -123,7 +123,7 @@ pub async fn rpc_test_mqtt_connection(settings: MqttConfig) -> Result<MqttTestRe
 
     match tokio::time::timeout(test_timeout, async {
         tokio::time::sleep(Duration::from_millis(500)).await;
-        let _ = client.publish("rustkvm/test", rumqttc::QoS::AtLeastOnce, false, b"test").await;
+        let _ = client.publish("rkbmc/test", rumqttc::QoS::AtLeastOnce, false, b"test").await;
         client.disconnect().await.ok();
     })
     .await

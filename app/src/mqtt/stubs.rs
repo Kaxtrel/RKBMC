@@ -185,7 +185,7 @@ pub(super) async fn get_system_state() -> MqttSystemState {
         }
     }
 
-    let images_dir = "/userdata/rustkvm/images";
+    let images_dir = "/userdata/rkbmc/images";
     // SAFETY: `path` is a valid NUL-terminated C string that outlives the call, and
     // `stat` is a correctly-sized, zero-initialised `statfs` that the kernel fills
     // in. Its fields are only read after `statfs` returns 0 (success).
@@ -267,7 +267,7 @@ pub(super) fn get_sw_version_string() -> String {
 
 pub(super) async fn get_available_images() -> Vec<String> {
     let mut options = vec!["-- no media --".to_string()];
-    let images_dir = "/userdata/rustkvm/images";
+    let images_dir = "/userdata/rkbmc/images";
     if let Ok(mut entries) = tokio::fs::read_dir(images_dir).await {
         while let Ok(Some(entry)) = entries.next_entry().await {
             if entry.file_type().await.map(|t| t.is_file()).unwrap_or(false)

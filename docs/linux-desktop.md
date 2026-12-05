@@ -1,27 +1,27 @@
 # Linux desktop over WebRTC
 
-RustKVM can capture an existing Linux desktop and send keyboard and mouse
+RKBMC can capture an existing Linux desktop and send keyboard and mouse
 input to that desktop over its existing WebRTC data channels. The RK3588 uses
 the Rockchip MPP encoder for H.264 video. The default desktop path uses KMS
 capture and Linux uinput devices; it does not connect to X11 or use XTest.
 KDE Plasma X11 has been tested on the Radxa. Wayland compositors have not yet
 been validated against the supported KMS framebuffer layouts.
 
-To stream desktop playback, set `RUSTKVM_DESKTOP_AUDIO_SERVER` or
+To stream desktop playback, set `RKBMC_DESKTOP_AUDIO_SERVER` or
 `--desktop-audio-server` to the desktop user's PulseAudio or PipeWire-Pulse
 socket, for example `unix:/run/user/1000/pulse/native`. The GStreamer
 `pulsesrc` plugin captures the monitor of the default output. Enable audio
-in RustKVM and click the video to allow browser playback.
+in RKBMC and click the video to allow browser playback.
 
 ## KMS capture on RK3588
 
 The default KMS backend passes the desktop's linear BGRx/BGRA DMA-BUF directly
 to MPP instead of reading the screen through X11 and converting every frame
-on the CPU. It uses the existing RustKVM WebRTC sender and input routing.
+on the CPU. It uses the existing RKBMC WebRTC sender and input routing.
 Select it at startup:
 
 ```bash
-rustkvm_app \
+rkbmc_app \
   --control-mode desktop --desktop-capture kms \
   --desktop-drm-device /dev/dri/card0 --video-fps 60
 ```
@@ -29,8 +29,8 @@ rustkvm_app \
 `--desktop-capture kms` is the default. `auto` tries KMS and falls back to X11
 when discovery or pipeline construction/start fails. The supervisor tries KMS
 first on each restart. `--desktop-capture kms` reports failures and retries
-KMS without choosing X11. These options also accept `RUSTKVM_DESKTOP_CAPTURE`
-and `RUSTKVM_DESKTOP_DRM_DEVICE` environment variables.
+KMS without choosing X11. These options also accept `RKBMC_DESKTOP_CAPTURE`
+and `RKBMC_DESKTOP_DRM_DEVICE` environment variables.
 
 The backend requires the Rockchip `kmssrc` and MPP GStreamer plugins,
 `capssetter`, read/write access to the DRM card, and write access to `/dev/uinput`
@@ -45,15 +45,15 @@ the mode changes. The rebuilt pipeline validates the full framebuffer layout.
 Platform devices with no DRM bus ID are supported when exactly one Rockchip
 DRM card exists; an ambiguous device selection is rejected.
 
-`--desktop-fps` (`RUSTKVM_DESKTOP_FPS`) overrides `--video-fps` for Linux
+`--desktop-fps` (`RKBMC_DESKTOP_FPS`) overrides `--video-fps` for Linux
 desktop capture. When the requested rate reaches the display refresh rate,
-RustKVM uses vertical sync to pace KMS capture and supplies the nominal frame
+RKBMC uses vertical sync to pace KMS capture and supplies the nominal frame
 rate separately to MPP. Lower requested rates still use the source's frame
 interval limit.
 
 The Radxa deployment uses Thor's `EDID_2K120` for the headless HDMI output.
-`rustkvm-headless-edid.service` loads it before SDDM starts, when RustKVM is
-enabled. Stopping RustKVM clears its override and restores automatic connector
+`rkbmc-headless-edid.service` loads it before SDDM starts, when RKBMC is
+enabled. Stopping RKBMC clears its override and restores automatic connector
 detection, removing the virtual display without exiting the desktop session.
 After reboot,
 KDE selected the preferred 2560×1440 mode at 120.00 Hz. DRM reports a
@@ -78,7 +78,7 @@ plugin supports it. Both desktop backends retain the existing HDMI/desktop
 switch, profile negotiation, encoder valve and keyframe handling.
 
 The backend is deployed on the tested Radxa at `http://10.89.57.1:8443/`.
-Its service environment enables `RUSTKVM_DESKTOP_CAPTURE=kms` and
+Its service environment enables `RKBMC_DESKTOP_CAPTURE=kms` and
 `GST_MPP_NO_RGA=1`. The tested deployment captures a 2560×1440 desktop at
 120 Hz and uses uinput for keyboard and mouse input. Browser frame rate and
 latency depend on the selected stream profile, client and network conditions.
@@ -100,7 +100,7 @@ Run with the display and authorization file of the logged-in desktop user.
 For this Radxa's `radxa` user, the command is
 
 ```bash
-XAUTHORITY=/home/radxa/.Xauthority rustkvm_app \
+XAUTHORITY=/home/radxa/.Xauthority rkbmc_app \
   --control-mode desktop --desktop-capture x11 --desktop-display :0 \
   --video-fps 60 --video-bitrate 12000000 --video-max-bitrate 20000000 \
   --easytier-ip 10.89.57.1
@@ -123,7 +123,7 @@ browser HID channels use the same target. Disconnecting releases held input;
 switching control targets destroys the virtual devices. Root is sufficient on
 the tested device; other service accounts need DRM and uinput permissions and
 the desktop must accept the virtual devices on its seat. This grants control
-of the local desktop and should only be given to the RustKVM service account.
+of the local desktop and should only be given to the RKBMC service account.
 
 On an RK3588 without a monitor, KDE may have an active session without rendering
 a desktop. A display output must be enabled. On the tested Radxa kernel, forcing
@@ -138,13 +138,13 @@ script or an HDMI dummy plug for operation after reboot. The command changes the
 connector's runtime state. Restore automatic connector detection with
 `printf 'detect\n' > /sys/class/drm/card0-HDMI-A-1/status`.
 
-The Radxa deployment uses `rustkvm-app.service`, with video settings in
-`/root/Work/rustkvm/runtime/rustkvm.env`. Its `runtime/scripts/wait-linux-desktop.sh` startup helper
+The Radxa deployment uses `rkbmc-app.service`, with video settings in
+`/root/Work/rkbmc/runtime/rkbmc.env`. Its `runtime/scripts/wait-linux-desktop.sh` startup helper
 loads uinput and enables the headless output when all physical outputs are
-disconnected. RustKVM serves the management API while its supervisor retries
+disconnected. RKBMC serves the management API while its supervisor retries
 desktop capture or input initialization. Only an explicit
 X11 capture selection invokes the old X11 readiness helper. System X11
 packages remain installed for KDE and the optional compatibility capture path.
 
-See [Radxa runtime layout](radxa-runtime-layout.md) for the independent RustKVM
+See [Radxa runtime layout](radxa-runtime-layout.md) for the independent RKBMC
 and EasyTier services, startup helpers and persistent data paths.

@@ -7,10 +7,10 @@ use parking_lot::RwLock;
 use serde::Serialize;
 use tracing::warn;
 
-const FAILSAFE_DEFAULT_LAST_CRASH_PATH: &str = "/userdata/rustkvm/crashdump/last-crash.log";
-const FAILSAFE_FILE: &str = "/userdata/rustkvm/.enablefailsafe";
-const FAILSAFE_LAST_CRASH_ENV: &str = "RUSTKVM_LAST_ERROR_PATH";
-const FAILSAFE_ENV: &str = "RUSTKVM_FORCE_FAILSAFE";
+const FAILSAFE_DEFAULT_LAST_CRASH_PATH: &str = "/userdata/rkbmc/crashdump/last-crash.log";
+const FAILSAFE_FILE: &str = "/userdata/rkbmc/.enablefailsafe";
+const FAILSAFE_LAST_CRASH_ENV: &str = "RKBMC_LAST_ERROR_PATH";
+const FAILSAFE_ENV: &str = "RKBMC_FORCE_FAILSAFE";
 const FAILSAFE_VIDEO_PATTERNS: &[&str] = &["video_max_restart_attempts_reached", "panic in video"];
 
 #[derive(Debug, Clone, Default, Serialize)]

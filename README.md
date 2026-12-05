@@ -1,14 +1,14 @@
 <div align="center">
 
-# RustKVM
+# RKBMC
 
 **Open-source KVM-over-IP for the Rockchip RK3588, written end to end in Rust.**
 Control an attached computer over HDMI and USB, or the Radxa's own Linux desktop:
 hardware-encoded video over WebRTC, keyboard and mouse input, virtual media, local
 OCR, and a built-in MCP endpoint for automation.
 
-[![CI](https://github.com/Kaxtrel/rustkvm/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Kaxtrel/rustkvm/actions/workflows/ci.yml)
-[![Web CI](https://github.com/Kaxtrel/rustkvm/actions/workflows/web.yml/badge.svg?branch=main)](https://github.com/Kaxtrel/rustkvm/actions/workflows/web.yml)
+[![CI](https://github.com/Kaxtrel/rkbmc/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Kaxtrel/rkbmc/actions/workflows/ci.yml)
+[![Web CI](https://github.com/Kaxtrel/rkbmc/actions/workflows/web.yml/badge.svg?branch=main)](https://github.com/Kaxtrel/rkbmc/actions/workflows/web.yml)
 [![License: GPL-2.0-only](https://img.shields.io/badge/license-GPL--2.0--only-blue.svg)](LICENSE)
 [![Rust 2024](https://img.shields.io/badge/rust-edition%202024-orange.svg?logo=rust)](https://doc.rust-lang.org/edition-guide/rust-2024/index.html)
 [![Platform: RK3588](https://img.shields.io/badge/platform-RK3588%20aarch64-8A2BE2.svg)](#hardware)
@@ -19,9 +19,9 @@ OCR, and a built-in MCP endpoint for automation.
 
 ---
 
-## What is RustKVM?
+## What is RKBMC?
 
-RustKVM turns an RK3588 single-board computer into an **IP-KVM**: plug its HDMI input
+RKBMC turns an RK3588 single-board computer into an **IP-KVM**: plug its HDMI input
 and USB OTG port into a target machine, and you get that machine's screen, keyboard,
 mouse and virtual media in a web browser, including the target's boot firmware,
 with no capture agent installed on the target. It can also control the Radxa's
@@ -62,7 +62,7 @@ are both Rust and share one protocol crate.
 - **On-demand capture**: the stream pauses when unused; screenshots and OCR can
   request frames. Linux desktop display power follows capture activity.
 - **Local OCR**: PP-OCRv4 detection and recognition on the RK3588 NPU, running
-  inside `rustkvm_app`. Models load on first use; no Python service or cloud OCR
+  inside `rkbmc_app`. Models load on first use; no Python service or cloud OCR
   is needed. See [OCR setup](docs/vision.md).
 
 ### Input and USB
@@ -89,7 +89,7 @@ are both Rust and share one protocol crate.
 - **JSON-RPC 2.0 API** with 130+ methods, the same set the web UI uses.
 - **MCP server** at `POST /mcp`: screenshots, typing, key combos, mouse, power and a
   generic `rpc_call` tool, so Claude and other MCP clients can drive the target machine.
-- **API tokens** (`Authorization: Bearer rkvm_…`), stored only as SHA-256 hashes.
+- **API tokens** (`Authorization: Bearer rkbmc_…`), stored only as SHA-256 hashes.
 - **MQTT with Home Assistant discovery**; hardware-specific entities need the
   corresponding extensions. MQTT is optional in the Radxa deployment.
 - **Prometheus metrics** at `/metrics` and an aggregated health report at
@@ -105,7 +105,7 @@ are both Rust and share one protocol crate.
 - **NetworkManager IPv4 configuration**: DHCP or static IP, gateway and DNS apply
   to the selected active connection. **OpenSSH** and root authorized keys are
   managed under Settings → Access & security, without a developer-mode switch.
-- **Independent EasyTier service**, allowing P2P with relay fallback. RustKVM only
+- **Independent EasyTier service**, allowing P2P with relay fallback. RKBMC only
   reads its local status; stopping either service does not stop the other.
   See the [EasyTier setup guide](docs/easytier.md).
 - mDNS and cloud/OIDC integrations remain optional; both are disabled in the
@@ -140,7 +140,7 @@ flowchart LR
         USB[USB port]
     end
 
-    subgraph Device["RK3588 running rustkvm_app"]
+    subgraph Device["RK3588 running rkbmc_app"]
         CAP["HDMI-RX capture<br/>/dev/video0"] --> MPP["GStreamer + MPP<br/>H.264 / H.265"]
         KMS["Radxa Linux desktop<br/>KMS DMA-BUF capture"] --> MPP
         MPP --> RTC["WebRTC<br/>video, audio, data channels"]
@@ -169,14 +169,14 @@ once is available to the UI, HTTP, MQTT and MCP.
 ### Repository layout
 
 ```text
-rustkvm/
-├── app/                  # device binary `rustkvm_app` (web server, video, USB, RPC, MCP, MQTT)
+rkbmc/
+├── app/                  # device binary `rkbmc_app` (web server, video, USB, RPC, MCP, MQTT)
 ├── crates/
-│   ├── rkvm-core/        # startup wall-clock sync, shared error types
-│   ├── rkvm-net/         # mDNS, Wake-on-LAN, local-IP discovery
-│   ├── rkvm-proto/       # protocol types shared with the frontend (HID-RPC, JSON-RPC, keymaps)
-│   ├── rkvm-vision/      # PP-OCRv4 inference on the RK3588 NPU
-│   └── rkvm-web/         # Leptos 0.8 CSR frontend, built with Trunk (not a workspace member)
+│   ├── rkbmc-core/        # startup wall-clock sync, shared error types
+│   ├── rkbmc-net/         # mDNS, Wake-on-LAN, local-IP discovery
+│   ├── rkbmc-proto/       # protocol types shared with the frontend (HID-RPC, JSON-RPC, keymaps)
+│   ├── rkbmc-vision/      # PP-OCRv4 inference on the RK3588 NPU
+│   └── rkbmc-web/         # Leptos 0.8 CSR frontend, built with Trunk (not a workspace member)
 ├── assets/images/        # built-in virtual-media images
 ├── ci/                   # Docker images: cross toolchain, devkit, firmware builder
 ├── os/rk3588/            # firmware layer: pinned SDK manifest, patches, rootfs overlay
@@ -200,16 +200,16 @@ rustkvm/
 
 ## How it compares
 
-RustKVM sits next to two well-known open-source IP-KVMs and borrows ideas from both.
+RKBMC sits next to two well-known open-source IP-KVMs and borrows ideas from both.
 
-| | **RustKVM** | [JetKVM](https://github.com/jetkvm/kvm) | [PiKVM](https://github.com/pikvm/pikvm) |
+| | **RKBMC** | [JetKVM](https://github.com/jetkvm/kvm) | [PiKVM](https://github.com/pikvm/pikvm) |
 | --- | --- | --- | --- |
 | Hardware | Radxa ROCK 5T reference; RK3588 with matching drivers | JetKVM device | Raspberry Pi + capture board |
 | Device software | Rust | Go | Python |
 | Web UI | Rust / WebAssembly (Leptos) | React | JavaScript |
 | License | GPL-2.0-only | GPL-2.0 | GPL-3.0 |
 
-What RustKVM focuses on:
+What RKBMC focuses on:
 
 - **RK3588 headroom**: an 8-core SoC with a hardware H.264 / H.265 encoder, so video
   encoding stays off the CPU.
@@ -225,12 +225,12 @@ The current deployment runs on the Radxa's existing Linux system. See
 [runtime layout](docs/radxa-runtime-layout.md) for setup and service files.
 
 1. Build the ARM64 application, including the frontend, on a Linux/WSL build host.
-2. Install it as `/root/Work/rustkvm/build/rustkvm_app`, with configuration,
-   scripts, EDID and OCR models under `/root/Work/rustkvm/runtime/`.
-   `/userdata/rustkvm` is a compatibility symlink to that runtime directory.
+2. Install it as `/root/Work/rkbmc/build/rkbmc_app`, with configuration,
+   scripts, EDID and OCR models under `/root/Work/rkbmc/runtime/`.
+   `/userdata/rkbmc` is a compatibility symlink to that runtime directory.
 3. Configure EasyTier independently under `/userdata/easytier/`, using unique
    virtual IPs, matching credentials, P2P enabled and an available peer/relay.
-4. Start `easytier.service` and `rustkvm-app.service`. The current deployment is
+4. Start `easytier.service` and `rkbmc-app.service`. The current deployment is
    `http://10.89.57.1:8443/`; a fresh configuration uses self-signed HTTPS unless
    TLS is disabled. Use the protocol and port configured on your device.
 5. Complete the setup wizard on a fresh device and select Linux, Shell or Windows.
@@ -238,37 +238,37 @@ The current deployment runs on the Radxa's existing Linux system. See
 On the installed Radxa:
 
 ```bash
-rustkvm status
-rustkvm start
-rustkvm stop
-rustkvm restart
-rustkvm enable     # boot startup
-rustkvm disable
+rkbmc status
+rkbmc start
+rkbmc stop
+rkbmc restart
+rkbmc enable     # boot startup
+rkbmc disable
 systemctl status easytier
 ```
 
-For an application update, stop RustKVM gracefully, copy the new binary to
-`build/rustkvm_app`, make it executable, then start it. The legacy `dev_deploy.sh`
+For an application update, stop RKBMC gracefully, copy the new binary to
+`build/rkbmc_app`, make it executable, then start it. The legacy `dev_deploy.sh`
 targets the optional Buildroot init-script layout, not this systemd deployment.
 
-Useful runtime flags (all also settable via `RUSTKVM_*` environment variables, see
-`rustkvm_app --help`):
+Useful runtime flags (all also settable via `RKBMC_*` environment variables, see
+`rkbmc_app --help`):
 
 ```bash
-rustkvm_app --video-encoder h265 --video-bitrate 20000000 --video-fps 60 \
-            --mdns-hostname rustkvm --log-level info
+rkbmc_app --video-encoder h265 --video-bitrate 20000000 --video-fps 60 \
+            --mdns-hostname rkbmc --log-level info
 ```
 
 ## Building from source
 
-RustKVM has two build products: the **WASM frontend** (any host, stable Rust) and the
+RKBMC has two build products: the **WASM frontend** (any host, stable Rust) and the
 **device binary** (cross-compiled for `aarch64-unknown-linux-gnu`). The frontend is
 embedded into the binary at compile time, so build it first.
 
 **Quickest path, any Linux host with Docker:**
 
 ```bash
-scripts/devkit.sh run scripts/build-app.sh   # → out/app/rustkvm_app-aarch64-unknown-linux-gnu
+scripts/devkit.sh run scripts/build-app.sh   # → out/app/rkbmc_app-aarch64-unknown-linux-gnu
 scripts/devkit.sh firmware                   # → out/firmware/ SD and eMMC images
 ```
 
@@ -285,8 +285,8 @@ containers automate, and you only need it to work without Docker.
 ```bash
 rustup target add --toolchain stable wasm32-unknown-unknown
 cargo +stable install trunk
-cd crates/rkvm-web
-trunk build --release --locked      # output: crates/rkvm-web/dist/
+cd crates/rkbmc-web
+trunk build --release --locked      # output: crates/rkbmc-web/dist/
 # trunk serve              # dev server on :9000
 ```
 
@@ -297,7 +297,7 @@ not stream video there (no MPP), but it is the fastest loop for backend work.
 
 ```bash
 sudo apt install libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev
-mkdir -p crates/rkvm-web/dist && touch crates/rkvm-web/dist/index.html   # or a real Trunk build
+mkdir -p crates/rkbmc-web/dist && touch crates/rkbmc-web/dist/index.html   # or a real Trunk build
 (
   export PKG_CONFIG_SYSROOT_DIR=/
   export PKG_CONFIG_LIBDIR=/usr/lib/x86_64-linux-gnu/pkgconfig:/usr/share/pkgconfig
@@ -323,7 +323,7 @@ instead selects `nightly-2026-06-14`.
 graph LR
     A[Buildroot SDK] --> B[RK3588 host toolchain<br/>/opt/rk3588-buildkit]
     B --> C[Rust stage2 toolchain<br/>rust/ submodule]
-    C --> D[rustkvm_app<br/>aarch64]
+    C --> D[rkbmc_app<br/>aarch64]
 ```
 
 **Prerequisites** (Ubuntu 24.04, WSL2 works):
@@ -341,13 +341,13 @@ Linux filesystem; a Windows drive breaks the SDK's symlinks) and copy its host d
 
 ```bash
 sudo mkdir -p /opt/rk3588-buildkit
-sudo cp -r ~/rustkvm-sdk/rk3588/buildroot/output/rockchip_rk3588/host/* /opt/rk3588-buildkit/
+sudo cp -r ~/rkbmc-sdk/rk3588/buildroot/output/rockchip_rk3588/host/* /opt/rk3588-buildkit/
 ```
 
 Or copy it out of the published image:
 
 ```bash
-docker create --name bk ghcr.io/rust-kvm/rk3588-buildkit:20250527
+docker create --name bk ghcr.io/rkbmc/rk3588-buildkit:20250527
 sudo docker cp bk:/opt/rk3588-buildkit /opt/ && docker rm bk
 ```
 
@@ -377,8 +377,8 @@ profile sets `panic = "abort"`):
 
 ```bash
 cargo +stage2 build -Z build-std=std,panic_abort \
-  --target aarch64-unknown-linux-gnu -p rustkvm --bin rustkvm_app --release
-# → target/aarch64-unknown-linux-gnu/release/rustkvm_app
+  --target aarch64-unknown-linux-gnu -p rkbmc --bin rkbmc_app --release
+# → target/aarch64-unknown-linux-gnu/release/rkbmc_app
 # without stage2: rustup toolchain install nightly-2026-06-14 --component rust-src \
 #   --target aarch64-unknown-linux-gnu, then replace +stage2 with +nightly-2026-06-14
 ```
@@ -402,18 +402,18 @@ Every endpoint below except the public ones requires a session cookie or an
 
 ```bash
 # Create an API token once (from a logged-in session), then call any method with it.
-export RUSTKVM_URL=http://10.89.57.1:8443
-curl "$RUSTKVM_URL/device/rpc" \
+export RKBMC_URL=http://10.89.57.1:8443
+curl "$RKBMC_URL/device/rpc" \
   -H 'Content-Type: application/json' \
-  -H "Authorization: Bearer $RUSTKVM_TOKEN" \
+  -H "Authorization: Bearer $RKBMC_TOKEN" \
   -d '{"jsonrpc":"2.0","id":1,"method":"getHealth"}'
 ```
 
 Connect an MCP client such as Claude Code:
 
 ```bash
-claude mcp add --transport http rustkvm "$RUSTKVM_URL/mcp" \
-  --header "Authorization: Bearer $RUSTKVM_TOKEN"
+claude mcp add --transport http rkbmc "$RKBMC_URL/mcp" \
+  --header "Authorization: Bearer $RKBMC_TOKEN"
 ```
 
 ## Documentation
@@ -440,5 +440,5 @@ the project enforces `rustfmt`, `clippy -D warnings` with no `#[allow]` suppress
 
 ## License
 
-RustKVM is licensed under the [GNU General Public License v2.0 only](LICENSE)
+RKBMC is licensed under the [GNU General Public License v2.0 only](LICENSE)
 (`GPL-2.0-only`).

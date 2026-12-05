@@ -17,13 +17,13 @@ After:
 - [ ] `cargo +nightly fmt --all`
 - [ ] `cargo +nightly clippy --workspace --release --all-targets -- -D warnings`
 - [ ] `cargo +nightly test --workspace`
-- [ ] Frontend touched: `trunk build --locked` and wasm32 clippy in `crates/rkvm-web`
+- [ ] Frontend touched: `trunk build --locked` and wasm32 clippy in `crates/rkbmc-web`
 - [ ] Tested on an RK3588 device (describe below), or not applicable
 
 ## Checklist
 
 - [ ] No `#[allow(...)]` suppressions and no new `unwrap()` / `expect()` in production paths
 - [ ] Hot paths stay zero-copy; periodic loops use `MissedTickBehavior::Delay`
-- [ ] Shared protocol types live in `rkvm-proto`
+- [ ] Shared protocol types live in `rkbmc-proto`
 - [ ] RPC method set changed → `app/tests/rpc_methods.txt` updated
 - [ ] Module tree or build invariants changed → `AGENTS.md` updated

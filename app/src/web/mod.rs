@@ -59,7 +59,7 @@ pub async fn init(network: &NetworkArgs) -> Result<JoinHandle<()>> {
         .push(routes::init_static_routes().await?)
         .hoop(layer.compat());
 
-    let doc = OpenApi::new("rustkvm api", "0.0.1").merge_router(&app);
+    let doc = OpenApi::new("rkbmc api", "0.0.1").merge_router(&app);
 
     let app = app
         .unshift(doc.into_router("/api-doc/openapi.json"))
@@ -81,7 +81,7 @@ pub async fn init(network: &NetworkArgs) -> Result<JoinHandle<()>> {
         }));
     }
 
-    let local_ip = rkvm_net::local_ip::local_ip();
+    let local_ip = rkbmc_net::local_ip::local_ip();
     let rustls_config = tls::init_rustls_config(local_ip, network.easytier_ip).await?;
     info!(
         "Starting web server - HTTP: {}, HTTPS: {}, loopback_only: {}",

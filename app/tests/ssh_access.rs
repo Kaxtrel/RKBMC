@@ -2,7 +2,7 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::process::Command;
 
-use rustkvm::ssh::{save_ssh_key_file, validate_ssh_key};
+use rkbmc::ssh::{save_ssh_key_file, validate_ssh_key};
 
 fn public_key(directory: &Path, name: &str) -> String {
     let path = directory.join(name);

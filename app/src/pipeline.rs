@@ -16,7 +16,7 @@ type RawFrameWaiters = parking_lot::Mutex<Vec<tokio::sync::oneshot::Sender<gst::
 
 #[derive(Debug, Clone)]
 pub struct VideoConfig {
-    pub(crate) control_mode: rkvm_proto::remote::ControlMode,
+    pub(crate) control_mode: rkbmc_proto::remote::ControlMode,
     pub(crate) desktop_display: String,
     pub desktop_capture: crate::cli::DesktopCapture,
     pub desktop_drm_device: String,
@@ -69,7 +69,7 @@ impl H264Profile {
 impl Default for VideoConfig {
     fn default() -> Self {
         Self {
-            control_mode: rkvm_proto::remote::ControlMode::Hdmi,
+            control_mode: rkbmc_proto::remote::ControlMode::Hdmi,
             desktop_display: ":0".to_owned(),
             desktop_capture: crate::cli::DesktopCapture::default(),
             desktop_drm_device: "/dev/dri/card0".to_owned(),
@@ -203,7 +203,7 @@ impl VideoPipeline {
         }
         let pipeline = gst::Pipeline::new();
 
-        let desktop = config.control_mode == rkvm_proto::remote::ControlMode::Desktop;
+        let desktop = config.control_mode == rkbmc_proto::remote::ControlMode::Desktop;
         let kms = if desktop && config.desktop_capture != crate::cli::DesktopCapture::X11 {
             anyhow::ensure!(
                 gst::ElementFactory::find("kmssrc").is_some(),
@@ -718,7 +718,7 @@ impl AudioPipeline {
             Some(server) => gst::ElementFactory::make("pulsesrc")
                 .property("server", server)
                 .property("device", "@DEFAULT_MONITOR@")
-                .property("client-name", "RustKVM"),
+                .property("client-name", "RKBMC"),
             None => gst::ElementFactory::make("alsasrc")
                 .property("device", &config.device)
                 .property("provide-clock", false),
@@ -1059,7 +1059,7 @@ impl PipelineManager {
         audio_config: &AudioConfig,
         hdmi_dma: Option<crate::hardware::hdmi_dmabuf::Bridge>,
     ) -> Result<Self> {
-        let desktop = video_config.control_mode == rkvm_proto::remote::ControlMode::Desktop;
+        let desktop = video_config.control_mode == rkbmc_proto::remote::ControlMode::Desktop;
         let video = VideoPipeline::new(video_config, hdmi_dma)?;
         let audio = if desktop {
             audio_config

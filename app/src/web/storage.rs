@@ -14,8 +14,8 @@ use crate::api::handlers::network::{SendWOLMagicPacketParams, send_wol_magic_pac
 use crate::config::{Config, get_config_manager};
 use crate::observability::diagnostics;
 
-const APP_LOG_PATH: &str = "/userdata/rustkvm/log/rustkvm_app.log";
-const CRASH_DUMP_DIR: &str = "/userdata/rustkvm/log/crashes";
+const APP_LOG_PATH: &str = "/userdata/rkbmc/log/rkbmc_app.log";
+const CRASH_DUMP_DIR: &str = "/userdata/rkbmc/log/crashes";
 
 #[endpoint]
 pub(super) async fn handle_storage_upload(
@@ -133,7 +133,7 @@ pub(super) async fn handle_send_wol(
 #[endpoint]
 pub(super) async fn handle_diagnostics_download(res: &mut Response) -> Result<(), StatusError> {
     let timestamp = chrono::Utc::now().format("%Y%m%d-%H%M%S");
-    let filename = format!("rustkvm-diagnostics-{timestamp}.zip");
+    let filename = format!("rkbmc-diagnostics-{timestamp}.zip");
     let body = build_diagnostics_zip()
         .await
         .map_err(|e| StatusError::internal_server_error().brief(format!("build zip: {e}")))?;
@@ -169,7 +169,7 @@ async fn build_diagnostics_zip() -> Result<Vec<u8>> {
         while let Ok(Some(entry)) = entries.next_entry().await {
             let name = entry.file_name();
             let name = name.to_string_lossy();
-            if !name.starts_with("rustkvm-") || !name.ends_with(".log") {
+            if !name.starts_with("rkbmc-") || !name.ends_with(".log") {
                 continue;
             }
             if let Ok(bytes) = tokio::fs::read(entry.path()).await {

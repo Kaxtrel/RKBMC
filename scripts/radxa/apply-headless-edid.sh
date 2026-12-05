@@ -3,7 +3,7 @@ set -euo pipefail
 
 connector=/sys/class/drm/card0-HDMI-A-1
 override=/sys/kernel/debug/dri/0/HDMI-A-1/edid_override
-edid=/root/Work/rustkvm/runtime/edid/headless-1440p120.bin
+edid=/root/Work/rkbmc/runtime/edid/headless-1440p120.bin
 if [[ ${1:-start} == stop ]]; then
     # debugfs reports size zero; cmp -s can skip reading the actual contents.
     if cmp "$edid" "$override" >/dev/null 2>&1; then

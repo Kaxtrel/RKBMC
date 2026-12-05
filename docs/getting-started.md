@@ -1,6 +1,6 @@
 # Getting started on Radxa
 
-The current deployment runs `rustkvm_app` on the Radxa's existing Linux system,
+The current deployment runs `rkbmc_app` on the Radxa's existing Linux system,
 managed by systemd. It does not require a custom firmware image. The optional
 Buildroot image path in `os/rk3588/` uses a different init-script layout.
 
@@ -22,34 +22,34 @@ hardware. They are not requirements for HDMI video, USB input or the Linux deskt
 ## 2. Place source, executable and runtime files
 
 Build the frontend and ARM64 executable on a Linux/WSL host using
-[building.md](building.md). Keep source at `/root/Work/rustkvm` on the board, put
-the executable at `build/rustkvm_app`, and persistent data under `runtime/`.
+[building.md](building.md). Keep source at `/root/Work/rkbmc` on the board, put
+the executable at `build/rkbmc_app`, and persistent data under `runtime/`.
 Make the installed executable and startup scripts executable.
 
 Use the layout in [radxa-runtime-layout.md](radxa-runtime-layout.md):
 
 ```text
-/root/Work/rustkvm/
+/root/Work/rkbmc/
 ├── app/, crates/, scripts/, docs/, Cargo.toml
-├── build/rustkvm_app
+├── build/rkbmc_app
 └── runtime/
     ├── config.toml
-    ├── rustkvm.env
+    ├── rkbmc.env
     ├── scripts/
     ├── edid/
     ├── vision/
     └── images/
 ```
 
-The existing binary uses fixed `/userdata/rustkvm` data paths. On this deployment,
-that path is a symlink to `/root/Work/rustkvm/runtime`. For a fresh installation,
+The existing binary uses fixed `/userdata/rkbmc` data paths. On this deployment,
+that path is a symlink to `/root/Work/rkbmc/runtime`. For a fresh installation,
 create the link after creating the runtime directory. If the old path already
 contains data, back it up and migrate it before replacing the directory with a
 link; do not create a second, empty configuration tree.
 
 Copy the board-specific helpers from `scripts/radxa/` and shared
 `scripts/wait-linux-desktop.sh` / `wait-x11-desktop.sh` into `runtime/scripts/`.
-The environment example is `scripts/radxa/rustkvm.env.example`; adapt audio,
+The environment example is `scripts/radxa/rkbmc.env.example`; adapt audio,
 display and WoL settings to the board. Environment files should be root-readable
 only (`chmod 600`).
 
@@ -57,7 +57,7 @@ EDID files are device configuration, not bundled release assets. Provide
 `runtime/edid/hdmi-in.edid` for the HDMI input helper and
 `runtime/edid/headless-1440p120.bin` for the headless helper when using them.
 The tested deployment uses a 1440p120 headless EDID. Install the headless service
-only when that output is wanted; also unset `RUSTKVM_HEADLESS_CONNECTOR` if no
+only when that output is wanted; also unset `RKBMC_HEADLESS_CONNECTOR` if no
 startup helper should force an output on.
 
 OCR is optional. Install PP-OCRv4 models, dictionary and the appropriate NPU runtime
@@ -73,22 +73,22 @@ the public peer can provide discovery and relay fallback.
 
 The service templates are in `scripts/radxa/`. Adapt their paths and listener IPs,
 install the required units in `/etc/systemd/system/`, then run
-`systemctl daemon-reload`. Enable `easytier.service` and `rustkvm-app.service` for
-boot startup. If using the headless EDID, enable `rustkvm-headless-edid.service`;
-its startup link is under RustKVM, and stopping RustKVM releases its override.
+`systemctl daemon-reload`. Enable `easytier.service` and `rkbmc-app.service` for
+boot startup. If using the headless EDID, enable `rkbmc-headless-edid.service`;
+its startup link is under RKBMC, and stopping RKBMC releases its override.
 
 The app service loads USB gadget modules before startup. It is ordered after
 EasyTier but does not require it as a systemd dependency. The current listener
 still needs its configured virtual address to exist before application startup.
 
-The management command is `runtime/scripts/rustkvm`, linked from
-`/usr/local/bin/rustkvm`. After installation:
+The management command is `runtime/scripts/rkbmc`, linked from
+`/usr/local/bin/rkbmc`. After installation:
 
 ```bash
 systemctl start easytier
-rustkvm start
-rustkvm status
-journalctl -u rustkvm-app -n 50 --no-pager
+rkbmc start
+rkbmc status
+journalctl -u rkbmc-app -n 50 --no-pager
 ```
 
 ## 4. Connect and select a target
@@ -115,12 +115,12 @@ There is no developer-mode gate for OpenSSH.
 ## 5. Updates and troubleshooting
 
 For an update, build the real frontend first, save the current executable privately,
-stop `rustkvm-app.service`, replace `build/rustkvm_app`, set executable permissions
-and start the service. Use `rustkvm stop/start` or systemctl, not `killall -9`.
+stop `rkbmc-app.service`, replace `build/rkbmc_app`, set executable permissions
+and start the service. Use `rkbmc stop/start` or systemctl, not `killall -9`.
 `dev_deploy.sh` is for the separate Buildroot init-script layout.
 
 Check `http://127.0.0.1:8000/device/health` on the board and
-`journalctl -u rustkvm-app`. A video-idle state with no viewer can be normal.
+`journalctl -u rkbmc-app`. A video-idle state with no viewer can be normal.
 For no HDMI picture, check input timing and cables; for no USB input, check the
 device-mode cable and USB `configured` state; for no EasyTier access, inspect
 `easytier-cli peer` and confirm the intended node is P2P or relayed as expected.

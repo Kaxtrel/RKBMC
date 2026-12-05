@@ -2,7 +2,7 @@
 set -euo pipefail
 
 device=/dev/v4l/by-path/platform-fdee0000.hdmirx-controller-video-index0
-edid=/root/Work/rustkvm/runtime/edid/hdmi-in.edid
+edid=/root/Work/rkbmc/runtime/edid/hdmi-in.edid
 
 for attempt in {1..20}; do
     [[ -c "$device" ]] && break

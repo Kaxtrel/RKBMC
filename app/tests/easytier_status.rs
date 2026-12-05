@@ -1,7 +1,7 @@
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 
-use rustkvm::network::easytier::read_status;
+use rkbmc::network::easytier::read_status;
 
 // Forked CLI children can briefly inherit another test's executable write handle.
 static CLI_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());

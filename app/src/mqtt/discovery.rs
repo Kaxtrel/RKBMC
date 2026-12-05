@@ -17,9 +17,9 @@ impl MqttManager {
 
         HaDevice {
             identifiers: vec![device_id.clone()],
-            name: format!("RustKVM {}", device_id),
-            manufacturer: "RustKVM".to_string(),
-            model: "RustKVM".to_string(),
+            name: format!("RKBMC {}", device_id),
+            manufacturer: "RKBMC".to_string(),
+            model: "RKBMC".to_string(),
             sw_version: if sw_version.is_empty() { None } else { Some(sw_version) },
             serial_number: Some(device_id.clone()),
             configuration_url: if config_url.is_empty() { None } else { Some(config_url) },
@@ -33,15 +33,15 @@ impl MqttManager {
         mut payload: HaDiscoveryPayload,
     ) {
         payload.default_entity_id =
-            Some(format!("{}.rustkvm_{}_{}", component, self.device_id, object_id));
+            Some(format!("{}.rkbmc_{}_{}", component, self.device_id, object_id));
         let discovery_topic =
-            format!("homeassistant/{}/rustkvm_{}/{}/config", component, self.device_id, object_id);
+            format!("homeassistant/{}/rkbmc_{}/{}/config", component, self.device_id, object_id);
         self.publish_json(&discovery_topic, &payload, true).await;
     }
 
     pub(super) async fn remove_discovery(&self, component: &str, object_id: &str) {
         let discovery_topic =
-            format!("homeassistant/{}/rustkvm_{}/{}/config", component, self.device_id, object_id);
+            format!("homeassistant/{}/rkbmc_{}/{}/config", component, self.device_id, object_id);
         self.publish_string(&discovery_topic, true, "").await;
     }
 
@@ -127,7 +127,7 @@ impl MqttManager {
             "online",
             HaDiscoveryPayload {
                 name: "Online".to_string(),
-                unique_id: format!("rustkvm_{}_online", self.device_id),
+                unique_id: format!("rkbmc_{}_online", self.device_id),
                 state_topic: Some(self.topic(&["status"])),
                 value_template: Some("{{ 'ON' if value_json.online else 'OFF' }}".to_string()),
                 device_class: Some("connectivity".to_string()),
@@ -144,7 +144,7 @@ impl MqttManager {
             "video_signal",
             HaDiscoveryPayload {
                 name: "Video Signal".to_string(),
-                unique_id: format!("rustkvm_{}_video_signal", self.device_id),
+                unique_id: format!("rkbmc_{}_video_signal", self.device_id),
                 state_topic: Some(self.topic(&["video", "state"])),
                 value_template: Some("{{ 'ON' if value_json.ready else 'OFF' }}".to_string()),
                 device_class: Some("connectivity".to_string()),
@@ -162,7 +162,7 @@ impl MqttManager {
             "video_resolution",
             HaDiscoveryPayload {
                 name: "Video Resolution".to_string(),
-                unique_id: format!("rustkvm_{}_video_resolution", self.device_id),
+                unique_id: format!("rkbmc_{}_video_resolution", self.device_id),
                 state_topic: Some(self.topic(&["video", "state"])),
                 value_template: Some("{{ value_json.width }}x{{ value_json.height }}".to_string()),
                 icon: Some("mdi:monitor".to_string()),
@@ -181,7 +181,7 @@ impl MqttManager {
             "video_fps",
             HaDiscoveryPayload {
                 name: "Video FPS".to_string(),
-                unique_id: format!("rustkvm_{}_video_fps", self.device_id),
+                unique_id: format!("rkbmc_{}_video_fps", self.device_id),
                 state_topic: Some(self.topic(&["video", "state"])),
                 value_template: Some("{{ value_json.fps | round(1) }}".to_string()),
                 unit_of_measurement: Some("fps".to_string()),
@@ -202,7 +202,7 @@ impl MqttManager {
             "cloud_connected",
             HaDiscoveryPayload {
                 name: "Cloud Connected".to_string(),
-                unique_id: format!("rustkvm_{}_cloud_connected", self.device_id),
+                unique_id: format!("rkbmc_{}_cloud_connected", self.device_id),
                 state_topic: Some(self.topic(&["cloud", "state"])),
                 value_template: Some("{{ 'ON' if value_json.connected else 'OFF' }}".to_string()),
                 device_class: Some("connectivity".to_string()),
@@ -221,7 +221,7 @@ impl MqttManager {
             "active_sessions",
             HaDiscoveryPayload {
                 name: "Active Sessions".to_string(),
-                unique_id: format!("rustkvm_{}_active_sessions", self.device_id),
+                unique_id: format!("rkbmc_{}_active_sessions", self.device_id),
                 state_topic: Some(self.topic(&["sessions", "state"])),
                 value_template: Some("{{ value_json.active_sessions }}".to_string()),
                 icon: Some("mdi:account-multiple".to_string()),
@@ -239,7 +239,7 @@ impl MqttManager {
             "usb_state",
             HaDiscoveryPayload {
                 name: "USB Connected".to_string(),
-                unique_id: format!("rustkvm_{}_usb_state", self.device_id),
+                unique_id: format!("rkbmc_{}_usb_state", self.device_id),
                 state_topic: Some(self.topic(&["usb", "state"])),
                 value_template: Some(
                     "{{ 'ON' if value_json.state == 'configured' else 'OFF' }}".to_string(),
@@ -259,7 +259,7 @@ impl MqttManager {
             "ip_address",
             HaDiscoveryPayload {
                 name: "IP Address".to_string(),
-                unique_id: format!("rustkvm_{}_ip_address", self.device_id),
+                unique_id: format!("rkbmc_{}_ip_address", self.device_id),
                 state_topic: Some(self.topic(&["network", "state"])),
                 value_template: Some("{{ value_json.ip_address }}".to_string()),
                 icon: Some("mdi:ip-network".to_string()),
@@ -278,7 +278,7 @@ impl MqttManager {
             "hostname",
             HaDiscoveryPayload {
                 name: "Hostname".to_string(),
-                unique_id: format!("rustkvm_{}_hostname", self.device_id),
+                unique_id: format!("rkbmc_{}_hostname", self.device_id),
                 state_topic: Some(self.topic(&["network", "state"])),
                 value_template: Some("{{ value_json.hostname }}".to_string()),
                 icon: Some("mdi:dns".to_string()),
@@ -297,7 +297,7 @@ impl MqttManager {
             "cpu_load",
             HaDiscoveryPayload {
                 name: "CPU Load".to_string(),
-                unique_id: format!("rustkvm_{}_cpu_load", self.device_id),
+                unique_id: format!("rkbmc_{}_cpu_load", self.device_id),
                 state_topic: Some(self.topic(&["system", "state"])),
                 value_template: Some("{{ value_json.cpu_load | round(2) }}".to_string()),
                 state_class: Some("measurement".to_string()),
@@ -317,7 +317,7 @@ impl MqttManager {
             "temperature",
             HaDiscoveryPayload {
                 name: "Temperature".to_string(),
-                unique_id: format!("rustkvm_{}_temperature", self.device_id),
+                unique_id: format!("rkbmc_{}_temperature", self.device_id),
                 state_topic: Some(self.topic(&["system", "state"])),
                 value_template: Some("{{ value_json.temperature | round(1) }}".to_string()),
                 device_class: Some("temperature".to_string()),
@@ -337,7 +337,7 @@ impl MqttManager {
             "memory_used",
             HaDiscoveryPayload {
                 name: "Memory Used".to_string(),
-                unique_id: format!("rustkvm_{}_memory_used", self.device_id),
+                unique_id: format!("rkbmc_{}_memory_used", self.device_id),
                 state_topic: Some(self.topic(&["system", "state"])),
                 value_template: Some(
                     "{{ (value_json.memory_used / 1048576) | round(1) }}".to_string(),
@@ -360,7 +360,7 @@ impl MqttManager {
             "storage_used",
             HaDiscoveryPayload {
                 name: "Storage Used".to_string(),
-                unique_id: format!("rustkvm_{}_storage_used", self.device_id),
+                unique_id: format!("rkbmc_{}_storage_used", self.device_id),
                 state_topic: Some(self.topic(&["system", "state"])),
                 value_template: Some(
                     "{{ (value_json.storage_used / 1048576) | round(1) }}".to_string(),
@@ -383,7 +383,7 @@ impl MqttManager {
             "storage_free",
             HaDiscoveryPayload {
                 name: "Storage Free".to_string(),
-                unique_id: format!("rustkvm_{}_storage_free", self.device_id),
+                unique_id: format!("rkbmc_{}_storage_free", self.device_id),
                 state_topic: Some(self.topic(&["system", "state"])),
                 value_template: Some(
                     "{{ (value_json.storage_free / 1048576) | round(1) }}".to_string(),
@@ -413,7 +413,7 @@ impl MqttManager {
                 "virtual_media",
                 HaDiscoveryPayload {
                     name: "Virtual Media".to_string(),
-                    unique_id: format!("rustkvm_{}_virtual_media", self.device_id),
+                    unique_id: format!("rkbmc_{}_virtual_media", self.device_id),
                     state_topic: Some(self.topic(&["virtual_media", "state"])),
                     command_topic: Some(self.topic(&["virtual_media", "set"])),
                     value_template: Some("{{ value_json.mounted_image }}".to_string()),
@@ -435,7 +435,7 @@ impl MqttManager {
                 "virtual_media",
                 HaDiscoveryPayload {
                     name: "Virtual Media".to_string(),
-                    unique_id: format!("rustkvm_{}_virtual_media", self.device_id),
+                    unique_id: format!("rkbmc_{}_virtual_media", self.device_id),
                     state_topic: Some(self.topic(&["virtual_media", "state"])),
                     value_template: Some("{{ value_json.mounted_image }}".to_string()),
                     icon: Some("mdi:disc".to_string()),
@@ -457,7 +457,7 @@ impl MqttManager {
                 "jiggler",
                 HaDiscoveryPayload {
                     name: "Mouse Jiggler".to_string(),
-                    unique_id: format!("rustkvm_{}_jiggler", self.device_id),
+                    unique_id: format!("rkbmc_{}_jiggler", self.device_id),
                     state_topic: Some(self.topic(&["jiggler", "state"])),
                     command_topic: Some(self.topic(&["jiggler", "set"])),
                     value_template: Some("{{ 'ON' if value_json.enabled else 'OFF' }}".to_string()),
@@ -478,7 +478,7 @@ impl MqttManager {
                 "jiggler",
                 HaDiscoveryPayload {
                     name: "Mouse Jiggler".to_string(),
-                    unique_id: format!("rustkvm_{}_jiggler", self.device_id),
+                    unique_id: format!("rkbmc_{}_jiggler", self.device_id),
                     state_topic: Some(self.topic(&["jiggler", "state"])),
                     value_template: Some("{{ 'ON' if value_json.enabled else 'OFF' }}".to_string()),
                     icon: Some("mdi:mouse".to_string()),
@@ -497,7 +497,7 @@ impl MqttManager {
                 "reboot",
                 HaDiscoveryPayload {
                     name: "Reboot".to_string(),
-                    unique_id: format!("rustkvm_{}_reboot", self.device_id),
+                    unique_id: format!("rkbmc_{}_reboot", self.device_id),
                     command_topic: Some(self.topic(&["reboot", "set"])),
                     payload_press: Some("PRESS".to_string()),
                     device_class: Some("restart".to_string()),
@@ -516,11 +516,11 @@ impl MqttManager {
 
         let mut firmware_payload = HaDiscoveryPayload {
             name: "Firmware".to_string(),
-            unique_id: format!("rustkvm_{}_firmware", self.device_id),
+            unique_id: format!("rkbmc_{}_firmware", self.device_id),
             state_topic: Some(self.topic(&["update", "state"])),
             device_class: Some("firmware".to_string()),
             entity_category: Some("config".to_string()),
-            release_url: Some("https://github.com/Kaxtrel/rustkvm/releases".to_string()),
+            release_url: Some("https://github.com/Kaxtrel/rkbmc/releases".to_string()),
             availability_topic: avail_topic.clone(),
             availability_template: avail_template.to_string(),
             device: Some(device.clone()),
@@ -565,7 +565,7 @@ impl MqttManager {
             "power_led",
             HaDiscoveryPayload {
                 name: "ATX Power LED".to_string(),
-                unique_id: format!("rustkvm_{}_power_led", self.device_id),
+                unique_id: format!("rkbmc_{}_power_led", self.device_id),
                 state_topic: Some(self.topic(&["atx", "state"])),
                 value_template: Some("{{ 'ON' if value_json.power else 'OFF' }}".to_string()),
                 icon: Some("mdi:led-on".to_string()),
@@ -582,7 +582,7 @@ impl MqttManager {
             "hdd_led",
             HaDiscoveryPayload {
                 name: "ATX HDD LED".to_string(),
-                unique_id: format!("rustkvm_{}_hdd_led", self.device_id),
+                unique_id: format!("rkbmc_{}_hdd_led", self.device_id),
                 state_topic: Some(self.topic(&["atx", "state"])),
                 value_template: Some("{{ 'ON' if value_json.hdd else 'OFF' }}".to_string()),
                 icon: Some("mdi:harddisk".to_string()),
@@ -600,7 +600,7 @@ impl MqttManager {
                 "atx_power_short",
                 HaDiscoveryPayload {
                     name: "ATX Power (Short Press)".to_string(),
-                    unique_id: format!("rustkvm_{}_atx_power_short", self.device_id),
+                    unique_id: format!("rkbmc_{}_atx_power_short", self.device_id),
                     command_topic: Some(self.topic(&["atx_power_short", "set"])),
                     payload_press: Some("PRESS".to_string()),
                     icon: Some("mdi:power".to_string()),
@@ -617,7 +617,7 @@ impl MqttManager {
                 "atx_power_long",
                 HaDiscoveryPayload {
                     name: "ATX Power (Long Press)".to_string(),
-                    unique_id: format!("rustkvm_{}_atx_power_long", self.device_id),
+                    unique_id: format!("rkbmc_{}_atx_power_long", self.device_id),
                     command_topic: Some(self.topic(&["atx_power_long", "set"])),
                     payload_press: Some("PRESS".to_string()),
                     icon: Some("mdi:power".to_string()),
@@ -634,7 +634,7 @@ impl MqttManager {
                 "atx_reset",
                 HaDiscoveryPayload {
                     name: "ATX Reset".to_string(),
-                    unique_id: format!("rustkvm_{}_atx_reset", self.device_id),
+                    unique_id: format!("rkbmc_{}_atx_reset", self.device_id),
                     command_topic: Some(self.topic(&["atx_reset", "set"])),
                     payload_press: Some("PRESS".to_string()),
                     icon: Some("mdi:restart".to_string()),
@@ -664,7 +664,7 @@ impl MqttManager {
             "voltage",
             HaDiscoveryPayload {
                 name: "DC Voltage".to_string(),
-                unique_id: format!("rustkvm_{}_voltage", self.device_id),
+                unique_id: format!("rkbmc_{}_voltage", self.device_id),
                 state_topic: Some(self.topic(&["dc", "state"])),
                 value_template: Some("{{ value_json.voltage | round(2) }}".to_string()),
                 device_class: Some("voltage".to_string()),
@@ -683,7 +683,7 @@ impl MqttManager {
             "current",
             HaDiscoveryPayload {
                 name: "DC Current".to_string(),
-                unique_id: format!("rustkvm_{}_current", self.device_id),
+                unique_id: format!("rkbmc_{}_current", self.device_id),
                 state_topic: Some(self.topic(&["dc", "state"])),
                 value_template: Some("{{ value_json.current | round(3) }}".to_string()),
                 device_class: Some("current".to_string()),
@@ -702,7 +702,7 @@ impl MqttManager {
             "power",
             HaDiscoveryPayload {
                 name: "DC Power".to_string(),
-                unique_id: format!("rustkvm_{}_power", self.device_id),
+                unique_id: format!("rkbmc_{}_power", self.device_id),
                 state_topic: Some(self.topic(&["dc", "state"])),
                 value_template: Some("{{ value_json.power | round(2) }}".to_string()),
                 device_class: Some("power".to_string()),
@@ -723,7 +723,7 @@ impl MqttManager {
                 "dc_power",
                 HaDiscoveryPayload {
                     name: "DC Power".to_string(),
-                    unique_id: format!("rustkvm_{}_dc_power", self.device_id),
+                    unique_id: format!("rkbmc_{}_dc_power", self.device_id),
                     state_topic: Some(self.topic(&["dc", "state"])),
                     command_topic: Some(self.topic(&["dc_power", "set"])),
                     value_template: Some("{{ 'ON' if value_json.isOn else 'OFF' }}".to_string()),
@@ -745,7 +745,7 @@ impl MqttManager {
                 "dc_power",
                 HaDiscoveryPayload {
                     name: "DC Power".to_string(),
-                    unique_id: format!("rustkvm_{}_dc_power", self.device_id),
+                    unique_id: format!("rkbmc_{}_dc_power", self.device_id),
                     state_topic: Some(self.topic(&["dc", "state"])),
                     value_template: Some("{{ 'ON' if value_json.isOn else 'OFF' }}".to_string()),
                     device_class: Some("power".to_string()),
@@ -769,7 +769,7 @@ impl MqttManager {
                     "dc_restore",
                     HaDiscoveryPayload {
                         name: "Restore on Power Loss".to_string(),
-                        unique_id: format!("rustkvm_{}_dc_restore", self.device_id),
+                        unique_id: format!("rkbmc_{}_dc_restore", self.device_id),
                         state_topic: Some(self.topic(&["dc", "state"])),
                         command_topic: Some(self.topic(&["dc_restore", "set"])),
                         value_template: Some(dc_restore_value_template.to_string()),
@@ -794,7 +794,7 @@ impl MqttManager {
                     "dc_restore",
                     HaDiscoveryPayload {
                         name: "Restore on Power Loss".to_string(),
-                        unique_id: format!("rustkvm_{}_dc_restore_ro", self.device_id),
+                        unique_id: format!("rkbmc_{}_dc_restore_ro", self.device_id),
                         state_topic: Some(self.topic(&["dc", "state"])),
                         value_template: Some(dc_restore_value_template.to_string()),
                         icon: Some("mdi:power-settings".to_string()),

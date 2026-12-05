@@ -9,19 +9,19 @@ index 3929936..9be5572 100644
 -BUILDROOT_FILES+=(device/friendlyelec/rk3588/set-pulse-audio-default-output-to-hdmi0)
  BUILDROOT_FILES+=(device/friendlyelec/alsa-config)
 -BUILDROOT_FILES+=(device/friendlyelec/usbdevice-wrapper)
- BUILDROOT_FILES+=(device/friendlyelec/rustkvm-files)
-+BUILDROOT_FILES+=(device/friendlyelec/rustkvm-slim)
+ BUILDROOT_FILES+=(device/friendlyelec/rkbmc-files)
++BUILDROOT_FILES+=(device/friendlyelec/rkbmc-slim)
  
  # U-boot
  # 
-diff --git a/rustkvm-slim/install.sh b/rustkvm-slim/install.sh
+diff --git a/rkbmc-slim/install.sh b/rkbmc-slim/install.sh
 new file mode 100755
 index 0000000..00a6b12
 --- /dev/null
-+++ b/rustkvm-slim/install.sh
++++ b/rkbmc-slim/install.sh
 @@ -0,0 +1,22 @@
 +#!/bin/bash
-+# RustKVM: last overlay step. Drops what device/rockchip and the rockchip
++# RKBMC: last overlay step. Drops what device/rockchip and the rockchip
 +# fs-overlay install unconditionally but a headless KVM never uses.
 +set -eu
 +ROOTFS_DIR=$1
@@ -39,6 +39,6 @@ index 0000000..00a6b12
 +	# PulseAudio leftovers from board/rockchip/rk3588/fs-overlay.
 +	rm -rf usr/share/pulseaudio etc/udev/rules.d/90-pulseaudio-rockchip.rules
 +
-+	# rkscript's USB gadget service: rustkvm_app owns configfs.
++	# rkscript's USB gadget service: rkbmc_app owns configfs.
 +	rm -f etc/init.d/S50usbdevice.sh etc/init.d/K50usbdevice.sh lib/udev/rules.d/61-usbdevice.rules
 +})

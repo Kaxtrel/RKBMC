@@ -1,13 +1,13 @@
 <div align="center">
 
-# RustKVM
+# RKBMC
 
 **基于瑞芯微 RK3588、纯 Rust 实现的开源 KVM-over-IP（IP-KVM）。**
 通过 HDMI 和 USB 控制外接电脑，也可以控制 Radxa 自身的 Linux 桌面：
 MPP 硬件编码视频经 WebRTC 传输，支持键鼠输入、虚拟介质、本地 OCR 和 MCP 自动化接口。
 
-[![CI](https://github.com/Kaxtrel/rustkvm/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Kaxtrel/rustkvm/actions/workflows/ci.yml)
-[![Web CI](https://github.com/Kaxtrel/rustkvm/actions/workflows/web.yml/badge.svg?branch=main)](https://github.com/Kaxtrel/rustkvm/actions/workflows/web.yml)
+[![CI](https://github.com/Kaxtrel/rkbmc/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Kaxtrel/rkbmc/actions/workflows/ci.yml)
+[![Web CI](https://github.com/Kaxtrel/rkbmc/actions/workflows/web.yml/badge.svg?branch=main)](https://github.com/Kaxtrel/rkbmc/actions/workflows/web.yml)
 [![License: GPL-2.0-only](https://img.shields.io/badge/license-GPL--2.0--only-blue.svg)](LICENSE)
 
 [English](README.md) · [功能](#功能) · [界面](#界面概览) · [快速开始](#快速开始) · [构建](#从源码构建) · [API](#api-概览)
@@ -18,7 +18,7 @@ MPP 硬件编码视频经 WebRTC 传输，支持键鼠输入、虚拟介质、�
 
 ## 这是什么
 
-RustKVM 把一块 RK3588 开发板变成 **IP-KVM**：将它的 HDMI 输入和 USB OTG 口接到目标电脑，
+RKBMC 把一块 RK3588 开发板变成 **IP-KVM**：将它的 HDMI 输入和 USB OTG 口接到目标电脑，
 即可在浏览器中查看目标机画面、发送键鼠输入和挂载虚拟介质，包括目标机的 BIOS / 固件界面，目标机无需安装采集程序。
 也可以通过 KMS 和 uinput 控制 Radxa 的 Linux 桌面，或打开板子本机的 Shell 终端。
 
@@ -50,11 +50,11 @@ RustKVM 把一块 RK3588 开发板变成 **IP-KVM**：将它的 HDMI 输入和 U
 - **按需采集**：无人观看时暂停视频采集 / 编码，截图和 OCR 可以请求画面；Linux 显示输出电源随采集需求管理
 - **JSON-RPC 2.0**：130+ 个方法，与 Web UI 使用同一套
 - **MCP 服务**（`POST /mcp`）：截图、打字、组合键、鼠标、电源与通用 `rpc_call`，Claude 等 MCP 客户端可直接驱动目标机
-- **API Token**（`Authorization: Bearer rkvm_…`，仅存 SHA-256 哈希）
+- **API Token**（`Authorization: Bearer rkbmc_…`，仅存 SHA-256 哈希）
 - **MQTT + Home Assistant 自动发现**、**Prometheus 指标**（`/metrics`）、健康检查（`/device/health`）、OpenAPI（`/scalar-ui`）
 - **HTTP / 自签名 HTTPS**、密码 / 免密模式、首次启动向导、登录指数退避限流；TLS 设置重启应用后生效，当前 TLS API 不支持安装自定义证书
 - **实际网络设置**：通过 NetworkManager 应用 DHCP / 静态 IPv4、网关和 DNS；通过 OpenSSH 管理服务开关与 root 授权公钥，没有独立“开发者模式”开关
-- **EasyTier 独立组网**：虚拟 IP 访问网页和 WebRTC，允许 P2P 并保留中继兜底；与 RustKVM 分开启停。见 [EasyTier 配置指南](docs/easytier.md)
+- **EasyTier 独立组网**：虚拟 IP 访问网页和 WebRTC，允许 P2P 并保留中继兜底；与 RKBMC 分开启停。见 [EasyTier 配置指南](docs/easytier.md)
 - mDNS、云服务（OIDC）和 MQTT 仍是可选集成；当前 Radxa 服务关闭了 mDNS 和云连接，主要通过 EasyTier 访问
 - **Linux 桌面远控**，使用 KMS 抓屏和 uinput 输入，支持在网页切换 Linux 桌面与 HDMI 目标主机，复用硬件编码和 WebRTC。见 [Linux 桌面配置](docs/linux-desktop.md)。
 
@@ -70,14 +70,14 @@ RustKVM 把一块 RK3588 开发板变成 **IP-KVM**：将它的 HDMI 输入和 U
 
 ## 与同类项目对比
 
-| | **RustKVM** | [JetKVM](https://github.com/jetkvm/kvm) | [PiKVM](https://github.com/pikvm/pikvm) |
+| | **RKBMC** | [JetKVM](https://github.com/jetkvm/kvm) | [PiKVM](https://github.com/pikvm/pikvm) |
 | --- | --- | --- | --- |
 | 硬件 | Radxa ROCK 5T 参考部署，其他 RK3588 需匹配驱动 | JetKVM 设备 | 树莓派 + 采集卡 |
 | 设备端语言 | Rust | Go | Python |
 | Web 界面 | Rust / WebAssembly（Leptos） | React | JavaScript |
 | 许可证 | GPL-2.0-only | GPL-2.0 | GPL-3.0 |
 
-RustKVM 的侧重点：RK3588 的 8 核算力与 H.264 / H.265 硬件编码；后端、前端与协议全部使用 Rust；
+RKBMC 的侧重点：RK3588 的 8 核算力与 H.264 / H.265 硬件编码；后端、前端与协议全部使用 Rust；
 设备控制 RPC 通过 HTTP、MQTT 和内置 MCP 接口对外开放；Shell 使用独立终端数据通道。
 
 ## 快速开始
@@ -85,24 +85,24 @@ RustKVM 的侧重点：RK3588 的 8 核算力与 H.264 / H.265 硬件编码；�
 当前流程是在 Radxa 已有 Linux 系统上部署应用，见 [部署指南](docs/getting-started.md) 和 [运行目录](docs/radxa-runtime-layout.md)。
 
 1. 在 Linux / WSL 构建主机交叉编译 ARM64 程序；先构建前端，再构建后端。
-2. 源码放在 `/root/Work/rustkvm/`，程序放在 `build/rustkvm_app`，配置、OCR、EDID 和启动脚本放在 `runtime/`；`/userdata/rustkvm` 是指向 `runtime/` 的兼容链接。
+2. 源码放在 `/root/Work/rkbmc/`，程序放在 `build/rkbmc_app`，配置、OCR、EDID 和启动脚本放在 `runtime/`；`/userdata/rkbmc` 是指向 `runtime/` 的兼容链接。
 3. EasyTier 独立放在 `/userdata/easytier/`，配置唯一虚拟 IP、相同网络凭据及可用节点，允许 P2P，保留中继兜底。
-4. 启动 EasyTier 和 RustKVM。当前部署地址为 `http://10.89.57.1:8443/`；新配置默认使用自签名 HTTPS，实际以设备的 TLS、监听地址及端口为准。
+4. 启动 EasyTier 和 RKBMC。当前部署地址为 `http://10.89.57.1:8443/`；新配置默认使用自签名 HTTPS，实际以设备的 TLS、监听地址及端口为准。
 5. 新设备完成首次设置后，在顶部选择 Linux、Shell 或 Windows。
 
 已部署的 Radxa 可直接使用：
 
 ```bash
-rustkvm status
-rustkvm start
-rustkvm stop
-rustkvm restart
-rustkvm enable
-rustkvm disable
+rkbmc status
+rkbmc start
+rkbmc stop
+rkbmc restart
+rkbmc enable
+rkbmc disable
 systemctl status easytier
 ```
 
-更新应用时，先正常停止 RustKVM，替换 `build/rustkvm_app` 并赋予执行权限，再启动。
+更新应用时，先正常停止 RKBMC，替换 `build/rkbmc_app` 并赋予执行权限，再启动。
 旧 `dev_deploy.sh` 对应可选 Buildroot / init 脚本目录，不适用于当前 systemd 部署。
 
 ## 从源码构建
@@ -110,8 +110,8 @@ systemctl status easytier
 **最快路径：任意装了 Docker 的 Linux 主机（含 WSL2）**，无需登录 GitHub 或 `docker login`，镜像都是公开的：
 
 ```bash
-git clone https://github.com/Kaxtrel/rustkvm && cd rustkvm
-scripts/devkit.sh run scripts/build-app.sh   # → out/app/rustkvm_app-aarch64-unknown-linux-gnu
+git clone https://github.com/Kaxtrel/rkbmc && cd rkbmc
+scripts/devkit.sh run scripts/build-app.sh   # → out/app/rkbmc_app-aarch64-unknown-linux-gnu
 scripts/devkit.sh firmware                   # 可选：构建整机固件，不是当前 Radxa 部署的必要步骤
 ```
 
@@ -123,7 +123,7 @@ scripts/devkit.sh firmware                   # 可选：构建整机固件，不
 # 1. 前端（任意主机，stable Rust）
 rustup target add --toolchain stable wasm32-unknown-unknown
 cargo +stable install trunk
-cd crates/rkvm-web && trunk build --release --locked && cd -
+cd crates/rkbmc-web && trunk build --release --locked && cd -
 
 # 2. x86_64 主机测试（设备程序仍须交叉编译；覆盖 .cargo/config.toml 中的目标 sysroot）
 sudo apt install libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev
@@ -134,7 +134,7 @@ PKG_CONFIG_PATH=/usr/lib/x86_64-linux-gnu/pkgconfig:/usr/share/pkgconfig \
 
 # 3. aarch64 设备构建（需 /opt/rk3588-buildkit 工具链；stage2 是参考工作站自建的，也可换成 +nightly-2026-06-14）
 cargo +stage2 build -Z build-std=std,panic_abort \
-  --target aarch64-unknown-linux-gnu -p rustkvm --bin rustkvm_app --release
+  --target aarch64-unknown-linux-gnu -p rkbmc --bin rkbmc_app --release
 ```
 
 交叉编译环境的完整搭建步骤见 [英文 README](README.md#3-device-build-aarch64--rk3588)。
@@ -145,15 +145,15 @@ cargo +stage2 build -Z build-std=std,panic_abort \
 除公开接口外，均需登录 Cookie 或 `Authorization: Bearer <API token>`。详见 [`docs/api.md`](docs/api.md)。
 
 ```bash
-export RUSTKVM_URL=http://10.89.57.1:8443
-curl "$RUSTKVM_URL/device/rpc" \
+export RKBMC_URL=http://10.89.57.1:8443
+curl "$RKBMC_URL/device/rpc" \
   -H 'Content-Type: application/json' \
-  -H "Authorization: Bearer $RUSTKVM_TOKEN" \
+  -H "Authorization: Bearer $RKBMC_TOKEN" \
   -d '{"jsonrpc":"2.0","id":1,"method":"getHealth"}'
 
 # 将设备接入 Claude Code 等 MCP 客户端
-claude mcp add --transport http rustkvm "$RUSTKVM_URL/mcp" \
-  --header "Authorization: Bearer $RUSTKVM_TOKEN"
+claude mcp add --transport http rkbmc "$RKBMC_URL/mcp" \
+  --header "Authorization: Bearer $RKBMC_TOKEN"
 ```
 
 ## 参与贡献

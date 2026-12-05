@@ -1,4 +1,4 @@
-use rustkvm::api::{JsonRpcProcessor, JsonRpcResponse, default_registry};
+use rkbmc::api::{JsonRpcProcessor, JsonRpcResponse, default_registry};
 use serde_json::{Value, json};
 
 async fn call(method: &str, params: Value) -> JsonRpcResponse {

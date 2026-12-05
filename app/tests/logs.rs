@@ -1,6 +1,6 @@
-use rustkvm::api::{JsonRpcProcessor, default_registry};
-use rustkvm::mcp::rpc_method_for_tool;
-use rustkvm::observability::log_buffer::{self, CAPACITY};
+use rkbmc::api::{JsonRpcProcessor, default_registry};
+use rkbmc::mcp::rpc_method_for_tool;
+use rkbmc::observability::log_buffer::{self, CAPACITY};
 use serde_json::{Value, json};
 use tracing::Level;
 use tracing_subscriber::layer::SubscriberExt;

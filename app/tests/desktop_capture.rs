@@ -3,9 +3,9 @@ use gstreamer as gst;
 use gstreamer::prelude::*;
 use gstreamer_app as gst_app;
 use gstreamer_video as gst_video;
-use rustkvm::cli::{Cli, DesktopCapture};
-use rustkvm::hardware::kms::{PlaneLayout, discover};
-use rustkvm::pipeline::{VideoConfig, kms_timing_filters, raw_frame_nv12};
+use rkbmc::cli::{Cli, DesktopCapture};
+use rkbmc::hardware::kms::{PlaneLayout, discover};
+use rkbmc::pipeline::{VideoConfig, kms_timing_filters, raw_frame_nv12};
 
 fn desktop_plane() -> PlaneLayout {
     PlaneLayout {
@@ -51,11 +51,11 @@ fn kms_discovery_reports_a_missing_card_without_panicking() {
 
 #[test]
 fn kms_is_the_default_and_its_configuration_survives_cli_conversion() {
-    let cli = Cli::try_parse_from(["rustkvm_app"]).unwrap();
+    let cli = Cli::try_parse_from(["rkbmc_app"]).unwrap();
     assert_eq!(cli.video.desktop_capture, DesktopCapture::Kms);
     for backend in ["kms", "auto"] {
         let cli = Cli::try_parse_from([
-            "rustkvm_app",
+            "rkbmc_app",
             "--control-mode",
             "desktop",
             "--desktop-capture",
@@ -72,7 +72,7 @@ fn kms_is_the_default_and_its_configuration_survives_cli_conversion() {
         assert_eq!(config.desktop_fps, Some(120));
         assert_eq!(config.fps, 60);
     }
-    assert!(Cli::try_parse_from(["rustkvm_app", "--desktop-capture", "unknown"]).is_err());
+    assert!(Cli::try_parse_from(["rkbmc_app", "--desktop-capture", "unknown"]).is_err());
 }
 
 fn raw_sample(format: &str) -> gst::Sample {

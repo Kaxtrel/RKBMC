@@ -73,7 +73,7 @@ pub(super) async fn init_static_routes() -> Result<Router> {
     // through a zstd crate with open advisories (see deny.toml).
     let compression = Compression::new().disable_all().enable_gzip(CompressionLevel::Fastest);
 
-    let router = if let Some(serve_dir) = option_env!("RUSTKVM_SERVE_DIR") {
+    let router = if let Some(serve_dir) = option_env!("RKBMC_SERVE_DIR") {
         Router::new()
             .push(
                 Router::with_path("/static/{*path}")

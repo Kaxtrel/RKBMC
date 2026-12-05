@@ -1,7 +1,7 @@
-# RustKVM over EasyTier
+# RKBMC over EasyTier
 
 Run [EasyTier](https://github.com/EasyTier/EasyTier/releases) on the RK3588 and on
-the machine running the management browser, with a TUN adapter on both. RustKVM
+the machine running the management browser, with a TUN adapter on both. RKBMC
 uses the virtual IP for HTTPS and WebSocket signaling. WebRTC uses the same
 GStreamer encoding pipeline and streams media and data over the EasyTier route.
 
@@ -13,7 +13,7 @@ management machine.
 
 ```bash
 sudo --preserve-env=ET_NETWORK_NAME,ET_NETWORK_SECRET easytier-core \
-  --hostname rustkvm-device --ipv4 10.89.57.1/24 \
+  --hostname rkbmc-device --ipv4 10.89.57.1/24 \
   --listeners tcp://0.0.0.0:11010 udp://0.0.0.0:11010 --disable-upnp true
 ```
 
@@ -30,57 +30,57 @@ sudo --preserve-env=ET_NETWORK_NAME,ET_NETWORK_SECRET easytier-core \
 
 For separate physical networks, configure both nodes with a reachable EasyTier
 peer or relay for the private network. Check `easytier-cli peer` and confirm the
-management machine can reach `10.89.57.1` before starting RustKVM.
+management machine can reach `10.89.57.1` before starting RKBMC.
 
 The Network settings page reads local EasyTier status, hostname and virtual IPv4
 through `easytier-cli --output json node info`. Place `easytier-cli` beside
-`rustkvm_app` or on `PATH`; `RUSTKVM_EASYTIER_CLI` can specify a different path.
-Set `RUSTKVM_EASYTIER_RPC_PORTAL` in the RustKVM service environment when the core
+`rkbmc_app` or on `PATH`; `RKBMC_EASYTIER_CLI` can specify a different path.
+Set `RKBMC_EASYTIER_RPC_PORTAL` in the RKBMC service environment when the core
 uses a non-default portal (the default is `127.0.0.1:15888`; our Radxa service uses
 `127.0.0.1:15889`). The panel refreshes each time settings are opened, displays
 query failures, and never returns network credentials. A running local node does
 not imply other peers are reachable.
 
 ```bash
-rustkvm_app --easytier-ip 10.89.57.1
+rkbmc_app --easytier-ip 10.89.57.1
 ```
 
 Open `https://10.89.57.1/` in the management browser and complete the usual login
 or first-time setup. The self-signed certificate includes the configured EasyTier
-IP. RustKVM uses that IP for its WebRTC ICE candidates when the browser opens the
+IP. RKBMC uses that IP for its WebRTC ICE candidates when the browser opens the
 virtual address. Existing LAN URLs and cloud sessions use their usual ICE
 configuration. Connecting through a DNS name also selects the EasyTier address
 for the web UI if the HTTPS listener is bound directly to that address.
 
-To serve HTTPS only on the overlay and keep HTTP on loopback, start RustKVM after
+To serve HTTPS only on the overlay and keep HTTP on loopback, start RKBMC after
 the EasyTier address has been assigned.
 
 ```bash
-rustkvm_app --easytier-ip 10.89.57.1 \
+rkbmc_app --easytier-ip 10.89.57.1 \
   --https-addr 10.89.57.1:8443 --http-addr 127.0.0.1:8000
 ```
 
 If the target computer is connected to a separate Ethernet port, set
-`RUSTKVM_WOL_INTERFACE` to that interface on the RK3588. The web UI's
+`RKBMC_WOL_INTERFACE` to that interface on the RK3588. The web UI's
 Wake-on-LAN button sends its UDP broadcast through that port, even when the
 RK3588 uses Wi-Fi for its default route.
 
 For a direct Ethernet cable to one Windows target, also set
-`RUSTKVM_WOL_DISCOVERY=1`. RustKVM listens on the configured port while its
+`RKBMC_WOL_DISCOVERY=1`. RKBMC listens on the configured port while its
 Wake-on-LAN device list is empty and saves the peer from incoming Ethernet
 headers. Start the target once so it can send traffic. The HDMI no-signal card
 and Network settings can then wake the saved device without typing its address.
 
 To test before connecting HDMI, add `--video-test-pattern --video-fps 30`. The
 browser should show a moving ball at 1280 × 720. Remove `--video-test-pattern`
-and restart RustKVM to capture HDMI. In Chromium, `chrome://webrtc-internals`
+and restart RKBMC to capture HDMI. In Chromium, `chrome://webrtc-internals`
 shows the selected ICE pair and the received and decoded video frame counts.
 
 The [Radxa deployment](radxa-runtime-layout.md) manages EasyTier independently
 with `easytier.service`. The executables are in `/userdata/easytier/bin/` and
 network credentials and relay settings are in `/userdata/easytier/easytier.env`.
-RustKVM reads status through `RUSTKVM_EASYTIER_CLI=/userdata/easytier/bin/easytier-cli`
-and `RUSTKVM_EASYTIER_RPC_PORTAL=127.0.0.1:15889`.
+RKBMC reads status through `RKBMC_EASYTIER_CLI=/userdata/easytier/bin/easytier-cli`
+and `RKBMC_EASYTIER_RPC_PORTAL=127.0.0.1:15889`.
 
 Allow automatic P2P connections on both ends: keep Disable P2P off
 (`ET_DISABLE_P2P=false` on the Radxa). Retain the public peer for discovery and

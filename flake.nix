@@ -1,5 +1,5 @@
 {
-  description = "RustKVM development environment";
+  description = "RKBMC development environment";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
@@ -39,7 +39,7 @@
           ];
 
           shellHook = ''
-            echo " RustKVM development environment loaded!"
+            echo " RKBMC development environment loaded!"
             echo "   Rust: $(rustc --version)"
             echo "   Node.js: $(node --version)"
             echo "   pnpm: $(pnpm --version)"
