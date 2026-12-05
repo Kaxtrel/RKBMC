@@ -13,16 +13,16 @@ use a compatible ARM64 cross compiler and sysroot.
 The scripts also run directly on a host that has the tools installed; the containers
 just pin those tools.
 
-Getting started from nothing:
+Clone the project and build the devkit with a Buildroot host toolchain:
 
 ```bash
 git clone https://github.com/Kaxtrel/rkbmc && cd rkbmc
+scripts/devkit.sh buildkit /path/to/buildroot/host
 scripts/devkit.sh run scripts/build-app.sh
 ```
 
-No GitHub account or `docker login` is needed: the repository and the `ghcr.io/rkbmc`
-images are public. Your user must be able to run `docker` (member of the `docker`
-group, or Docker Desktop's WSL integration).
+Build the SDK below to obtain the Buildroot host directory. Your user must be able
+to run `docker` (member of the `docker` group, or Docker Desktop's WSL integration).
 
 > [!NOTE]
 > **WSL2:** build and Docker data occupy their respective virtual disks, whose
@@ -34,16 +34,16 @@ group, or Docker Desktop's WSL integration).
 
 | What | Version | Where it is pinned |
 | --- | --- | --- |
-| Rust (device binary and frontend) | `nightly-2026-06-14` (rustc 1.98.0-nightly) with `aarch64` and `wasm32` targets | `ci/devkit/Dockerfile` |
+| Rust (device binary and devkit frontend) | `nightly-2026-06-14` (rustc 1.98.0-nightly) | `rust-toolchain.toml`, `ci/devkit/Dockerfile` |
 | Trunk | `0.21.14` | `ci/devkit/Dockerfile`, `web.yml` |
 | Cross gcc + sysroot | Buildroot host dir of the firmware below | `rk3588-buildkit` image |
 | FriendlyElec Buildroot SDK | exact commit per project | `os/rk3588/manifest.xml` |
 | SDK changes | patch files | `os/rk3588/patches/` |
 | `repo` launcher | v2.69, sha256-checked | `ci/firmware/Dockerfile` |
 
-The repository's `rust-toolchain.toml` names `stage2`, a self-built toolchain that only
-the reference workbench has. The devkit sets `RUSTUP_TOOLCHAIN`, which takes precedence,
-so nobody else needs to build rustc.
+On a host with rustup, the root `rust-toolchain.toml` selects the official
+nightly and installs the ARM64 target and `rust-src`. The devkit preinstalls
+the same nightly with both the ARM64 and WebAssembly targets.
 
 ## 1. Application
 
@@ -51,14 +51,13 @@ so nobody else needs to build rustc.
 scripts/devkit.sh run scripts/build-app.sh
 ```
 
-The first run pulls the published devkit image,
-`ghcr.io/rkbmc/rkbmc-devkit:nightly-2026-06-14` (about 3 GB unpacked).
+The first run builds the devkit image locally from the Buildroot host toolchain.
 Build time and space depend on the host and cache state. `out/app/` holds
 `rkbmc_app-aarch64-unknown-linux-gnu`, its `.sha256` and `BUILD_INFO`.
 
-The devkit image sits on `ghcr.io/rkbmc/rk3588-buildkit:20250527`, the cross gcc and
+The devkit image sits on `rkbmc/rk3588-buildkit:20250527`, the cross gcc and
 sysroot extracted from the firmware build with documentation and target executables
-removed. To build both images yourself instead of pulling them:
+removed. To build both images explicitly:
 
 ```bash
 scripts/devkit.sh buildkit [HOST_DIR]   # default /opt/rk3588-buildkit, or
@@ -66,8 +65,9 @@ scripts/devkit.sh buildkit [HOST_DIR]   # default /opt/rk3588-buildkit, or
 scripts/devkit.sh image
 ```
 
-Maintainers publish new images with `scripts/devkit.sh push` after bumping the tags in
-`scripts/devkit.sh`, `ci/devkit/Dockerfile` and `.devcontainer/devcontainer.json`.
+To use registry images, set `RKBMC_BUILDKIT_IMAGE` and `RKBMC_DEVKIT_IMAGE` to
+their full registry names. The same variables select the images for
+`scripts/devkit.sh push`.
 
 Day-to-day commands inside the devkit:
 
@@ -101,14 +101,13 @@ export PKG_CONFIG_ALLOW_CROSS=1
 
 # Build the real frontend first, then the device binary.
 (cd crates/rkbmc-web && trunk build --release --locked)
-cargo +nightly-2026-06-14 build --locked -Z build-std=std,panic_abort \
+cargo build --locked -Z build-std=std,panic_abort \
   --target aarch64-unknown-linux-gnu -p rkbmc --bin rkbmc_app --release
 ```
 
 The compiler or wrapper must pass the matching sysroot to the C compiler/linker;
-`PKG_CONFIG_SYSROOT_DIR` alone only affects package discovery. Install `rust-src`
-and the ARM64 target for the selected nightly. The application is cross-compiled
-on the build host, not compiled by the Radxa service at startup.
+`PKG_CONFIG_SYSROOT_DIR` alone only affects package discovery. Cross-compile the
+application on the build host before deploying it to Radxa.
 
 ## 2. Firmware image
 

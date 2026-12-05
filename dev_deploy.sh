@@ -36,15 +36,16 @@ if [ -z "${REMOTE_HOST}" ]; then
   exit 1
 fi
 
-# 1. Build application: the self-built stage2 toolchain if installed, else the Docker devkit
+# 1. Build on a configured host or use the Docker devkit.
 echo "🔨 Building application..."
-if rustup toolchain list 2>/dev/null | grep -q '^stage2'; then
-  cargo +stage2 build -Z build-std=std,panic_abort --target aarch64-unknown-linux-gnu -p rkbmc --bin rkbmc_app --release
-  APP_BIN=target/aarch64-unknown-linux-gnu/release/rkbmc_app
+ROOT=$(cd "$(dirname "$0")" && pwd)
+LINKER=${CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER:-/opt/rk3588-buildkit/bin/aarch64-buildroot-linux-gnu-gcc}
+if command -v cargo >/dev/null && command -v trunk >/dev/null && command -v "$LINKER" >/dev/null; then
+  OUT="$ROOT/out/app" "$ROOT/scripts/build-app.sh"
 else
-  "$(dirname "$0")/scripts/devkit.sh" run scripts/build-app.sh
-  APP_BIN=out/app/rkbmc_app-aarch64-unknown-linux-gnu
+  "$ROOT/scripts/devkit.sh" run scripts/build-app.sh
 fi
+APP_BIN="$ROOT/out/app/rkbmc_app-aarch64-unknown-linux-gnu"
 
 # 2. Stop the app through its init script: SIGTERM and a wait for the clean
 #    exit. rkbmc_app arms the hardware watchdog and only disarms it on a

@@ -108,7 +108,7 @@ pinned), converts them with `rknn-toolkit2` 2.5.0 from PyPI, and fetches
 `det_<w>x<h>.rknn` is present.
 
 To try models without the app, cross-compile the example and run it on the
-device: `cargo +stage2 build -Z build-std=std,panic_abort --target
+device: `cargo build --locked -Z build-std=std,panic_abort --target
 aarch64-unknown-linux-gnu --release -p rkbmc-vision --example ocr_image`, then
 `ocr_image /userdata/rkbmc/vision [--fast|--full] [--nv12] screen.png`
 (`--nv12` reads the image through the same NV12 path as captured frames).

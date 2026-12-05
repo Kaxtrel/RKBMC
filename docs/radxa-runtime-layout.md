@@ -31,7 +31,7 @@ systemctl restart rkbmc-app
 ```
 
 Use `systemctl stop easytier` or `systemctl stop rkbmc-app` to stop either
-service. Both services are enabled at boot.
+service. Use `systemctl is-enabled easytier rkbmc-app` to check startup settings.
 
 The `rkbmc` shortcut supports `status`, `start`, `stop`, `restart`, `enable`
 and `disable`; running it without arguments shows status and usage, like `thor`.

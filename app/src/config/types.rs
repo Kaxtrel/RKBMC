@@ -169,12 +169,6 @@ impl Default for NetworkConfig {
     }
 }
 
-fn default_cloud_url() -> String {
-    "https://api.rkbmc.com".to_string()
-}
-fn default_cloud_app_url() -> String {
-    "https://app.rkbmc.com".to_string()
-}
 fn default_log_level() -> String {
     "INFO".to_string()
 }
@@ -194,9 +188,9 @@ fn is_valid_usb_id(s: &str) -> bool {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Config {
-    #[serde(default = "default_cloud_url")]
+    #[serde(default)]
     pub cloud_url: String,
-    #[serde(default = "default_cloud_app_url")]
+    #[serde(default)]
     pub cloud_app_url: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cloud_token: Option<String>,
@@ -251,8 +245,8 @@ pub struct Config {
 impl Default for Config {
     fn default() -> Self {
         Self {
-            cloud_url: default_cloud_url(),
-            cloud_app_url: default_cloud_app_url(),
+            cloud_url: String::new(),
+            cloud_app_url: String::new(),
             cloud_token: None,
             google_identity: None,
             jiggler_enabled: false,

@@ -22,9 +22,8 @@ RKBMC 把一块 RK3588 开发板变成 **IP-KVM**：将它的 HDMI 输入和 USB
 即可在浏览器中查看目标机画面、发送键鼠输入和挂载虚拟介质，包括目标机的 BIOS / 固件界面，目标机无需安装采集程序。
 也可以通过 KMS 和 uinput 控制 Radxa 的 Linux 桌面，或打开板子本机的 Shell 终端。
 
-它沿用 [JetKVM](https://github.com/jetkvm/kvm) 的设备端思路，用 Rust 重写并移植到 RK3588，
-由 SoC 内置的 **Rockchip MPP** 硬件编码器完成视频编码。后端与浏览器前端（Leptos 编译为 WebAssembly）
-都是 Rust，共用同一个协议 crate。
+RKBMC 面向 RK3588，由 SoC 内置的 **Rockchip MPP** 硬件编码器完成视频编码。
+后端与浏览器前端（Leptos 编译为 WebAssembly）都是 Rust，共用同一个协议 crate。
 
 **适合谁用**
 
@@ -70,12 +69,12 @@ RKBMC 把一块 RK3588 开发板变成 **IP-KVM**：将它的 HDMI 输入和 USB
 
 ## 与同类项目对比
 
-| | **RKBMC** | [JetKVM](https://github.com/jetkvm/kvm) | [PiKVM](https://github.com/pikvm/pikvm) |
-| --- | --- | --- | --- |
-| 硬件 | Radxa ROCK 5T 参考部署，其他 RK3588 需匹配驱动 | JetKVM 设备 | 树莓派 + 采集卡 |
-| 设备端语言 | Rust | Go | Python |
-| Web 界面 | Rust / WebAssembly（Leptos） | React | JavaScript |
-| 许可证 | GPL-2.0-only | GPL-2.0 | GPL-3.0 |
+| | **RKBMC** | [PiKVM](https://github.com/pikvm/pikvm) |
+| --- | --- | --- |
+| 硬件 | Radxa ROCK 5T 参考部署，其他 RK3588 需匹配驱动 | 树莓派 + 采集卡 |
+| 设备端语言 | Rust | Python |
+| Web 界面 | Rust / WebAssembly（Leptos） | JavaScript |
+| 许可证 | GPL-2.0-only | GPL-3.0 |
 
 RKBMC 的侧重点：RK3588 的 8 核算力与 H.264 / H.265 硬件编码；后端、前端与协议全部使用 Rust；
 设备控制 RPC 通过 HTTP、MQTT 和内置 MCP 接口对外开放；Shell 使用独立终端数据通道。
@@ -107,10 +106,11 @@ systemctl status easytier
 
 ## 从源码构建
 
-**最快路径：任意装了 Docker 的 Linux 主机（含 WSL2）**，无需登录 GitHub 或 `docker login`，镜像都是公开的：
+**Docker 构建需要 Buildroot 的 host 工具链**，镜像在本机生成。
 
 ```bash
 git clone https://github.com/Kaxtrel/rkbmc && cd rkbmc
+scripts/devkit.sh buildkit /path/to/buildroot/host
 scripts/devkit.sh run scripts/build-app.sh   # → out/app/rkbmc_app-aarch64-unknown-linux-gnu
 scripts/devkit.sh firmware                   # 可选：构建整机固件，不是当前 Radxa 部署的必要步骤
 ```
@@ -132,8 +132,8 @@ PKG_CONFIG_LIBDIR=/usr/lib/x86_64-linux-gnu/pkgconfig:/usr/share/pkgconfig \
 PKG_CONFIG_PATH=/usr/lib/x86_64-linux-gnu/pkgconfig:/usr/share/pkgconfig \
   cargo +nightly test --workspace
 
-# 3. aarch64 设备构建（需 /opt/rk3588-buildkit 工具链；stage2 是参考工作站自建的，也可换成 +nightly-2026-06-14）
-cargo +stage2 build -Z build-std=std,panic_abort \
+# 3. aarch64 设备构建（需 /opt/rk3588-buildkit，Rust 版本由项目根目录固定）
+cargo build --locked -Z build-std=std,panic_abort \
   --target aarch64-unknown-linux-gnu -p rkbmc --bin rkbmc_app --release
 ```
 

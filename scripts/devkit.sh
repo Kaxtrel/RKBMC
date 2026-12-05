@@ -5,16 +5,16 @@
 #                                      host dir (default /opt/rk3588-buildkit)
 #   scripts/devkit.sh image [--if-missing]
 #                                      build the devkit image (frontend + device binary);
-#                                      --if-missing pulls the published one first
+#                                      --if-missing reuses an existing image
 #   scripts/devkit.sh push             publish the buildkit and devkit images (maintainers)
 #   scripts/devkit.sh shell            interactive shell in the devkit, repo at /work
 #   scripts/devkit.sh run CMD...       run CMD in the devkit, e.g. scripts/build-app.sh
 #   scripts/devkit.sh firmware-image   build the Buildroot SDK host image
 #   scripts/devkit.sh firmware ARGS... run scripts/build-firmware.sh ARGS in that image
 #
-# Images (published copies are pulled; override to use your own):
-#   RKBMC_BUILDKIT_IMAGE  default ghcr.io/rkbmc/rk3588-buildkit:20250527
-#   RKBMC_DEVKIT_IMAGE    default ghcr.io/rkbmc/rkbmc-devkit:nightly-2026-06-14
+# Images (built locally by default; set an override for a registry image):
+#   RKBMC_BUILDKIT_IMAGE  default rkbmc/rk3588-buildkit:20250527
+#   RKBMC_DEVKIT_IMAGE    default rkbmc/rkbmc-devkit:nightly-2026-06-14
 #   RKBMC_FIRMWARE_IMAGE  default rkbmc/firmware-builder:local
 # Caches (cargo registry, trunk tools, Buildroot downloads, ccache):
 #   RKBMC_CACHE_DIR       default ~/.cache/rkbmc
@@ -23,8 +23,8 @@ set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 # Bump the tags together with the SDK snapshot / RUST_NIGHTLY in ci/devkit/Dockerfile.
-BUILDKIT_IMAGE=${RKBMC_BUILDKIT_IMAGE:-ghcr.io/rkbmc/rk3588-buildkit:20250527}
-DEVKIT_IMAGE=${RKBMC_DEVKIT_IMAGE:-ghcr.io/rkbmc/rkbmc-devkit:nightly-2026-06-14}
+BUILDKIT_IMAGE=${RKBMC_BUILDKIT_IMAGE:-rkbmc/rk3588-buildkit:20250527}
+DEVKIT_IMAGE=${RKBMC_DEVKIT_IMAGE:-rkbmc/rkbmc-devkit:nightly-2026-06-14}
 FIRMWARE_IMAGE=${RKBMC_FIRMWARE_IMAGE:-rkbmc/firmware-builder:local}
 CACHE=${RKBMC_CACHE_DIR:-$HOME/.cache/rkbmc}
 SDK=${RKBMC_SDK_DIR:-$HOME/rkbmc-sdk/rk3588}
@@ -60,12 +60,16 @@ cmd_buildkit() {
 cmd_image() {
     if [ "${1:-}" = "--if-missing" ]; then
         have_image "$DEVKIT_IMAGE" && return 0
-        docker pull "$DEVKIT_IMAGE" && return 0
-        echo "==> $DEVKIT_IMAGE not available; building it locally"
+        if [[ -n ${RKBMC_DEVKIT_IMAGE:-} ]] && docker pull "$DEVKIT_IMAGE"; then
+            return 0
+        fi
     fi
-    if ! have_image "$BUILDKIT_IMAGE" && ! docker pull "$BUILDKIT_IMAGE" 2>/dev/null; then
-        echo "==> $BUILDKIT_IMAGE not found; building it from /opt/rk3588-buildkit"
-        cmd_buildkit
+    if ! have_image "$BUILDKIT_IMAGE"; then
+        if [[ -n ${RKBMC_BUILDKIT_IMAGE:-} ]]; then
+            docker pull "$BUILDKIT_IMAGE" || cmd_buildkit
+        else
+            cmd_buildkit
+        fi
     fi
     docker build "${BUILD_PROXY[@]}" --build-arg "BUILDKIT_IMAGE=$BUILDKIT_IMAGE" \
         -t "$DEVKIT_IMAGE" "$ROOT/ci/devkit"
@@ -83,6 +87,8 @@ devkit_run() {
 }
 
 cmd_push() {
+    : "${RKBMC_BUILDKIT_IMAGE:?Set RKBMC_BUILDKIT_IMAGE to a registry image}"
+    : "${RKBMC_DEVKIT_IMAGE:?Set RKBMC_DEVKIT_IMAGE to a registry image}"
     have_image "$BUILDKIT_IMAGE" || cmd_buildkit
     have_image "$DEVKIT_IMAGE" || cmd_image
     docker push "$BUILDKIT_IMAGE"

@@ -24,7 +24,7 @@ body:
     id: context
     attributes:
       label: Additional context
-      description: Hardware involved, links to JetKVM or other KVM behaviour, screenshots.
+      description: Hardware involved, related KVM behaviour, and screenshots.
   - type: checkboxes
     id: contribute
     attributes:

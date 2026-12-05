@@ -27,9 +27,8 @@ mouse and virtual media in a web browser, including the target's boot firmware,
 with no capture agent installed on the target. It can also control the Radxa's
 Linux desktop through KMS capture and uinput, or open a local Shell terminal.
 
-It is a Rust rewrite of the device side of the [JetKVM](https://github.com/jetkvm/kvm)
-approach, re-targeted at the RK3588 so the SoC's **Rockchip MPP** hardware encoder does
-the video work. The backend and the browser frontend (Leptos compiled to WebAssembly)
+RKBMC is built for RK3588 and uses the SoC's **Rockchip MPP** hardware encoder for
+video processing. The backend and browser frontend (Leptos compiled to WebAssembly)
 are both Rust and share one protocol crate.
 
 **Who it is for**
@@ -181,7 +180,6 @@ rkbmc/
 ├── ci/                   # Docker images: cross toolchain, devkit, firmware builder
 ├── os/rk3588/            # firmware layer: pinned SDK manifest, patches, rootfs overlay
 ├── scripts/              # builds, model conversion, Radxa services and startup helpers
-├── rust/                 # rust-lang/rust submodule for the self-built stage2 toolchain
 └── dev_deploy.sh         # legacy Buildroot init-script deployment
 ```
 
@@ -200,14 +198,12 @@ rkbmc/
 
 ## How it compares
 
-RKBMC sits next to two well-known open-source IP-KVMs and borrows ideas from both.
-
-| | **RKBMC** | [JetKVM](https://github.com/jetkvm/kvm) | [PiKVM](https://github.com/pikvm/pikvm) |
-| --- | --- | --- | --- |
-| Hardware | Radxa ROCK 5T reference; RK3588 with matching drivers | JetKVM device | Raspberry Pi + capture board |
-| Device software | Rust | Go | Python |
-| Web UI | Rust / WebAssembly (Leptos) | React | JavaScript |
-| License | GPL-2.0-only | GPL-2.0 | GPL-3.0 |
+| | **RKBMC** | [PiKVM](https://github.com/pikvm/pikvm) |
+| --- | --- | --- |
+| Hardware | Radxa ROCK 5T reference; RK3588 with matching drivers | Raspberry Pi + capture board |
+| Device software | Rust | Python |
+| Web UI | Rust / WebAssembly (Leptos) | JavaScript |
+| License | GPL-2.0-only | GPL-3.0 |
 
 What RKBMC focuses on:
 
@@ -265,16 +261,17 @@ RKBMC has two build products: the **WASM frontend** (any host, stable Rust) and 
 **device binary** (cross-compiled for `aarch64-unknown-linux-gnu`). The frontend is
 embedded into the binary at compile time, so build it first.
 
-**Quickest path, any Linux host with Docker:**
+**Docker build with a Buildroot host toolchain:**
 
 ```bash
+scripts/devkit.sh buildkit /path/to/buildroot/host
 scripts/devkit.sh run scripts/build-app.sh   # → out/app/rkbmc_app-aarch64-unknown-linux-gnu
 scripts/devkit.sh firmware                   # → out/firmware/ SD and eMMC images
 ```
 
 The firmware command is optional and is not the current Radxa installation path.
-The container path uses public build images; direct Radxa builds can instead use
-an ARM64 cross compiler and a sysroot matching the board's installed Linux system.
+The container path builds images locally. Direct Radxa builds use an ARM64 cross
+compiler and a sysroot matching the board's installed Linux system.
 Pinned versions, disk space, caches, proxies and the firmware build are covered in
 [`docs/building.md`](docs/building.md); renaming and rebranding your build in
 [`docs/customizing.md`](docs/customizing.md). The manual setup below is what the
@@ -313,8 +310,8 @@ Without Docker, use an ARM64 toolchain/sysroot matching the target Linux system
 and a nightly Rust with `rust-src` (`-Z build-std`). The repository's Cargo config
 defaults to the Buildroot toolchain; [the direct Radxa build instructions](docs/building.md#direct-builds-for-the-installed-radxa-linux-system)
 explain the overrides for the installed Radxa Linux system.
-`rust-toolchain.toml` names the optional self-built `stage2` toolchain; the devkit
-instead selects `nightly-2026-06-14`.
+The root `rust-toolchain.toml` selects the same official `nightly-2026-06-14`
+as the devkit, with the ARM64 target and `rust-src`.
 
 <details>
 <summary><b>Step-by-step cross-compilation setup</b></summary>
@@ -322,8 +319,8 @@ instead selects `nightly-2026-06-14`.
 ```mermaid
 graph LR
     A[Buildroot SDK] --> B[RK3588 host toolchain<br/>/opt/rk3588-buildkit]
-    B --> C[Rust stage2 toolchain<br/>rust/ submodule]
-    C --> D[rkbmc_app<br/>aarch64]
+    B --> C[rkbmc_app<br/>aarch64]
+    D[Official Rust nightly<br/>with rust-src] --> C
 ```
 
 **Prerequisites** (Ubuntu 24.04, WSL2 works):
@@ -344,43 +341,15 @@ sudo mkdir -p /opt/rk3588-buildkit
 sudo cp -r ~/rkbmc-sdk/rk3588/buildroot/output/rockchip_rk3588/host/* /opt/rk3588-buildkit/
 ```
 
-Or copy it out of the published image:
-
-```bash
-docker create --name bk ghcr.io/rkbmc/rk3588-buildkit:20250527
-sudo docker cp bk:/opt/rk3588-buildkit /opt/ && docker rm bk
-```
-
-**Rust stage2 toolchain** (optional; skip it to use the pinned nightly). In the `rust/` submodule, create `bootstrap.toml`:
-
-```toml
-[build]
-target = ["x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu"]
-
-[target.aarch64-unknown-linux-gnu]
-cc = "/opt/rk3588-buildkit/bin/aarch64-buildroot-linux-gnu-gcc"
-```
-
-then build and link it:
-
-```bash
-git submodule update --init rust
-cd rust
-./x build --stage 2
-rustup toolchain link stage2 build/x86_64-unknown-linux-gnu/stage2
-```
-
 </details>
 
 **Build the binary** (the `panic_abort` std variant is required because the release
 profile sets `panic = "abort"`):
 
 ```bash
-cargo +stage2 build -Z build-std=std,panic_abort \
+cargo build --locked -Z build-std=std,panic_abort \
   --target aarch64-unknown-linux-gnu -p rkbmc --bin rkbmc_app --release
 # → target/aarch64-unknown-linux-gnu/release/rkbmc_app
-# without stage2: rustup toolchain install nightly-2026-06-14 --component rust-src \
-#   --target aarch64-unknown-linux-gnu, then replace +stage2 with +nightly-2026-06-14
 ```
 
 ## API overview

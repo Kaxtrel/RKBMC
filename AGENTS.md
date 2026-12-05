@@ -2,14 +2,11 @@
 
 ## Build: cross-compilation only
 
-The device binary targets **aarch64-unknown-linux-gnu** (RK3588 ARM64) and uses a **self-built Rust stage2 toolchain** (compiled from `rust/` source, linked via `rustup toolchain link stage2`). The root `rust-toolchain.toml` pins `channel = "stage2"`.
-
-Build pipeline:  `rust/` source → `./x build --stage 2` → `rustup link stage2` → `cargo +stage2 build`
+The device binary targets **aarch64-unknown-linux-gnu** (RK3588 ARM64). The root `rust-toolchain.toml` pins the official Rust nightly, the ARM64 target and `rust-src` for building the target standard library.
 
 ```bash
-# Build application (uses self-built stage2 compiler + std from source).
-# panic_abort std variant is required because [profile.release] sets panic = "abort".
-cargo +stage2 build -Z build-std=std,panic_abort --target aarch64-unknown-linux-gnu -p rkbmc --bin rkbmc_app --release
+# Build the application with the panic_abort standard library used by release builds.
+cargo build --locked -Z build-std=std,panic_abort --target aarch64-unknown-linux-gnu -p rkbmc --bin rkbmc_app --release
 ./dev_deploy.sh -r <device_ip>
 ```
 
@@ -29,7 +26,7 @@ Cargo workspace (`resolver = "2"`, `edition = "2024"`, MSRV `1.87`): one binary 
 
 ```toml
 members = ["app", "crates/rkbmc-core", "crates/rkbmc-net", "crates/rkbmc-proto", "crates/rkbmc-vision"]
-exclude = ["crates/rkbmc-web", "rust"]
+exclude = ["crates/rkbmc-web"]
 ```
 
 ```
@@ -267,7 +264,7 @@ Only Docker is needed on a host; full guide in [`docs/building.md`](docs/buildin
 
 ```
 ci/buildkit/Dockerfile       # RK3588 cross gcc + sysroot image (Buildroot host dir as named context, docs/target binaries pruned)
-ci/devkit/Dockerfile         # buildkit + one pinned nightly (aarch64 + wasm32) + trunk; RUSTUP_TOOLCHAIN overrides `stage2`
+ci/devkit/Dockerfile         # buildkit + one pinned nightly (aarch64 + wasm32) + trunk
 ci/firmware/Dockerfile       # Ubuntu 22.04 SDK host + repo; runs --privileged (loop devices)
 .devcontainer/               # VS Code devcontainer on the devkit image
 scripts/devkit.sh            # buildkit | image | shell | run CMD | firmware-image | firmware STEPS
@@ -280,7 +277,7 @@ os/rk3588/patches/<project>/ # every local SDK change, applied with git apply af
 os/rk3588/rootfs-overlay/    # S99rkbmc (app supervisor), sysctl.d (panic on oops), dhcpcd/network config, dropbear devmode wrapper
 ```
 
-Toolchain pins live in `ci/devkit/Dockerfile`; SDK changes go into `os/rk3588/patches`, never only into a local SDK checkout.
+Keep the nightly in `ci/devkit/Dockerfile` in sync with the root `rust-toolchain.toml`. Record SDK changes in `os/rk3588/patches`.
 
 ## Deployment
 
@@ -288,7 +285,7 @@ Toolchain pins live in `ci/devkit/Dockerfile`; SDK changes go into `os/rk3588/pa
 ./dev_deploy.sh -r <device_ip> -u root   # one-step
 
 # Manual:
-cargo +stage2 build -Z build-std=std,panic_abort --target aarch64-unknown-linux-gnu -p rkbmc --bin rkbmc_app --release
+cargo build --locked -Z build-std=std,panic_abort --target aarch64-unknown-linux-gnu -p rkbmc --bin rkbmc_app --release
 scp target/aarch64-unknown-linux-gnu/release/rkbmc_app root@<device_ip>:/userdata/rkbmc/bin/
 ```
 

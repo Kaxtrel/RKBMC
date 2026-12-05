@@ -64,7 +64,7 @@ after `collect` if you need another prefix.
 
 ## Your own build images
 
-The devkit pulls `ghcr.io/rkbmc/*` images anonymously. To build and host your own
+The devkit builds local images by default. To build and host your own
 (after changing `ci/devkit/Dockerfile` or the toolchain), point the scripts at your
 registry and push:
 

@@ -4,12 +4,11 @@
 #   scripts/devkit.sh image      # build it locally
 #   scripts/devkit.sh shell      # use it
 #
-# Toolchain versions are pinned here and nowhere else in the container path.
-ARG BUILDKIT_IMAGE=ghcr.io/rkbmc/rk3588-buildkit:20250527
+ARG BUILDKIT_IMAGE=rkbmc/rk3588-buildkit:20250527
 FROM ${BUILDKIT_IMAGE}
 
-# One pinned nightly builds both the device binary (-Z build-std) and the
-# frontend (wasm32).
+# Keep the nightly in sync with the root rust-toolchain.toml. The devkit also
+# uses it for the frontend (wasm32).
 ARG RUST_NIGHTLY=nightly-2026-06-14
 ARG TRUNK_VERSION=0.21.14
 
@@ -33,8 +32,7 @@ RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
         | tar -xz -C /usr/local/cargo/bin trunk \
     && chmod -R a+w "${RUSTUP_HOME}" "${CARGO_HOME}"
 
-# RUSTUP_TOOLCHAIN overrides the repo's rust-toolchain.toml (`stage2`, a
-# toolchain only the reference workbench has), and crates/rkbmc-web's `stable`.
+# RUSTUP_TOOLCHAIN selects the container's installed toolchain for both crates.
 ENV RUSTUP_TOOLCHAIN=${RUST_NIGHTLY} \
     RKBMC_WEB_TOOLCHAIN=${RUST_NIGHTLY} \
     CC_aarch64_unknown_linux_gnu=/opt/rk3588-buildkit/bin/aarch64-buildroot-linux-gnu-gcc

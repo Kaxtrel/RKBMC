@@ -3,7 +3,7 @@
   // The image is built locally on first open (scripts/devkit.sh image); set
   // RKBMC_DEVKIT_IMAGE to use a registry copy instead.
   "name": "RKBMC devkit",
-  "image": "${localEnv:RKBMC_DEVKIT_IMAGE:ghcr.io/rkbmc/rkbmc-devkit:nightly-2026-06-14}",
+  "image": "${localEnv:RKBMC_DEVKIT_IMAGE:rkbmc/rkbmc-devkit:nightly-2026-06-14}",
   "initializeCommand": "scripts/devkit.sh image --if-missing",
   "runArgs": ["--network=host"],
   "remoteUser": "ubuntu",

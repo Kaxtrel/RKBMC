@@ -4,8 +4,7 @@
 #   scripts/build-app.sh            # release build into out/app/
 #   scripts/devkit.sh run scripts/build-app.sh   # same, inside the devkit
 #
-# Works on the reference workbench (rust-toolchain.toml → stage2) and in the
-# devkit container (RUSTUP_TOOLCHAIN → pinned nightly).
+# Uses the pinned nightly from rust-toolchain.toml or the devkit environment.
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)

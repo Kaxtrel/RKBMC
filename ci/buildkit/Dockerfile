@@ -3,7 +3,7 @@
 # context `rk3588-buildkit`:
 #
 #   docker buildx build --build-context rk3588-buildkit=/opt/rk3588-buildkit \
-#     -t ghcr.io/rkbmc/rk3588-buildkit:20250527 ci/buildkit
+#     -t rkbmc/rk3588-buildkit:20250527 ci/buildkit
 #
 # scripts/devkit.sh buildkit does exactly this.
 FROM ubuntu:24.04 AS prune
