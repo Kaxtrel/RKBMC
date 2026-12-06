@@ -34,7 +34,7 @@ image              = { version = "0.25", default-features = false, features = ["
 libc               = { version = "0.2.186", default-features = false }
 libloading         = "0.8"
 macaddr            = { version = "1.0.1", default-features = false }
-mdns-sd            = { version = "0.20.0", default-features = false }
+mdns-sd            = { version = "0.22.1", default-features = false }
 nbd                = "0.3.1"
 once_cell          = "1.21.4"
 parking_lot        = "0.12.5"
